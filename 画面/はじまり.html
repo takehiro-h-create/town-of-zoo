@@ -23,10 +23,11 @@
       background:linear-gradient(180deg,#ffffff 15%,#ffe7b0 60%,#ffbe62 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
  #dai .aki{width:.32em}
  #sub{font-family:"Hiragino Maru Gothic ProN",sans-serif;font-weight:700;font-size:min(4.4vw,5.6vh);letter-spacing:.18em;color:#fff3df;opacity:0;text-shadow:0 2px 8px rgba(0,0,0,.55)}
- #botan{display:flex;gap:min(2.4vw,22px);margin-top:min(2.5vh,22px);opacity:0;flex-wrap:wrap;justify-content:center}
+ #botan{display:flex;gap:min(2.4vw,22px);margin-top:min(2.5vh,22px);opacity:0;flex-wrap:wrap;justify-content:center;align-items:center}
  #botan a{font-family:"Hiragino Maru Gothic ProN",sans-serif;font-weight:700;font-size:min(2.6vw,3.4vh,24px);color:#fff;text-decoration:none;
-          padding:.7em 1.5em;border-radius:999px;background:#7a6a58;box-shadow:0 .25em 0 #4e4337;cursor:pointer;pointer-events:auto}
- #botan a.iku{background:#2f9e5b;box-shadow:0 .25em 0 #1f6e3e}
+          padding:.7em 1.5em;border-radius:999px;background:rgba(110,96,82,.78);box-shadow:0 .25em 0 rgba(60,50,42,.85);cursor:pointer;pointer-events:auto}
+ #botan a.iku{background:#2f9e5b;box-shadow:0 .25em 0 #1f6e3e;font-size:min(3.1vw,4vh,29px);padding:.75em 1.9em}
+ #botan a.tsugi{background:#7a6a58;box-shadow:0 .25em 0 #4e4337}
  #botan a:hover{filter:brightness(1.1)} #botan a:active{transform:translateY(.15em);box-shadow:0 .1em 0 #333}
  #tobasu{position:fixed;right:18px;bottom:14px;font-family:"Hiragino Maru Gothic ProN",sans-serif;font-size:13px;color:rgba(255,255,255,.55)}
  /* 村人（T＝タイガー・Z＝ゼブラ・アオちゃん）。出来上がりの場所はCSSだけで決まる */
@@ -45,7 +46,7 @@
   <div id="sub">あなただけの動物園</div>
   <nav id="botan">
     <!-- 行き先は 村.html の始まりの1枚と同じ。村へ行く＝始まりの1枚を飛ばして村へ入る（#hairu=1） -->
-    <a class="iku" href="村.html#hairu=1">村へ行く</a><a href="村人をむかえる.html">村人をむかえる</a><a href="図鑑.html">図鑑</a>
+    <a class="iku" href="村人をむかえる.html">村人をむかえる</a><a class="tsugi" href="図鑑.html">図鑑</a><a href="村.html#hairu=1">村へ行く</a>
   </nav>
 </div>
 <div id="mura" aria-hidden="true">
