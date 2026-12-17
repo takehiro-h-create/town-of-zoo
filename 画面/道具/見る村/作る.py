@@ -74,8 +74,22 @@ for mura, toi, de in TOI:
     else:
         kiroku.append({"mura": mura, "toi": toi, "henji": d1(de[1]), "toki": "2026-12-16 22:05", "doko": "録画の時の吹き出しの記録"})
 demukae = {"アオちゃん": {"ji": d1(0), "toki": "2026-12-16 22:05", "doko": "録画の時の吹き出しの記録"}}
-json.dump({"zukan": ken, "arubamu": arubamu, "kiroku": kiroku, "demukae": demukae}, open(os.path.join(DOCS, 'kiroku.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-open(os.path.join(DOCS, 'kiroku.js'), 'w', encoding='utf-8').write('window.MIRU_KIROKU = ' + json.dumps({"zukan": ken, "arubamu": arubamu, "kiroku": kiroku, "demukae": demukae}, ensure_ascii=False) + ';\n')
+# 「ある日の会話→次の日の出迎え」：発表用Aと同じ回（12/17 13:01）の本物の対だけ。3つの記録が食い違えば作らずに止める
+T_DIR = os.path.join(SHI, '戻す前の控え_20261217_130156')
+t_ch = json.loads(open(os.path.join(T_DIR, '会話帳面.jsonl'), encoding='utf-8').readline())                  # 話した事と、その時の返事
+t_se = json.loads(open(os.path.join(T_DIR, '整理_AIの答え.jsonl'), encoding='utf-8').readline())             # 思い出に整理した答え
+t_ji = json.load(open(os.path.join(KAKERA, '字_130105.json'), encoding='utf-8'))                             # 同じ回の画面の吹き出し（hA3=その日・hA4=次の日）
+t_oboe = t_se['答え']['jijitsu'][0]['text']
+assert t_ji['hA3'][1] == 'ao：' + t_ch['henji'], '返事が吹き出しと食い違う'
+assert t_ji['hA3'][2] == 'アオちゃんが覚えた事' + t_oboe, '覚えた事が吹き出しと食い違う'
+assert t_ji['hA4'][0].startswith('ao：')
+tsuzuki = {"mura": t_ch['mura'], "toi": t_ch['hitokoto'], "henji": t_ch['henji'], "hi": t_se['答え']['jijitsu'][0]['hi'], "oboeta": t_oboe,
+           "demukae": t_ji['hA4'][0][3:], "toki": t_ch['ts'][:16].replace('T', ' '),
+           "doko": "録画用の写しの帳面（戻す前の控え_20261217_130156/会話帳面.jsonl 1行目）＋整理の答え（同じ控えの 整理_AIの答え.jsonl 1行目）＋その回の吹き出しの記録（字_130105.json）"}
+for k in kiroku:
+    if k['toi'] == tsuzuki['toi']: k.update(henji=tsuzuki['henji'], toki=tsuzuki['toki'], doko='録画用の写しの帳面')   # 同じ言葉は、この回の返事にそろえる
+json.dump({"zukan": ken, "arubamu": arubamu, "kiroku": kiroku, "demukae": demukae, "tsuzuki": tsuzuki}, open(os.path.join(DOCS, 'kiroku.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+open(os.path.join(DOCS, 'kiroku.js'), 'w', encoding='utf-8').write('window.MIRU_KIROKU = ' + json.dumps({"zukan": ken, "arubamu": arubamu, "kiroku": kiroku, "demukae": demukae, "tsuzuki": tsuzuki}, ensure_ascii=False) + ';\n')
 
 # 4. 頁：村・図鑑は元のままに、頭に「見る村」の差し込み（miru.js）を1行足すだけ
 for na in ['村.html', '図鑑.html']:
@@ -88,3 +102,4 @@ open(os.path.join(DOCS, '.nojekyll'), 'w').close()
 tot = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(DOCS) for f in fs)
 print('できました', DOCS, '%.1fMB' % (tot / 1e6), '返事の記録', len(kiroku), '件')
 for k in kiroku: print(' ', k['mura'], '｜', k['toi'], '→', k['henji'])
+print('続き：', tsuzuki['toi'], '→', tsuzuki['henji'], '／覚えた事', tsuzuki['oboeta'], '／次の日', tsuzuki['demukae'])
