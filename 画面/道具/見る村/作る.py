@@ -1,8 +1,8 @@
-# 「見る村」を 提出_GitHub/docs/ に作る（12/17 14:18 林さん「1でいこう」）。サーバー・頭脳なしの静的ページ（GitHub Pages）。
+# 「見る村」をリポジトリの docs/ に作る。サーバー・頭脳なしの静的ページ（GitHub Pages）。
 #   元の 画面/ は読むだけ。docs の中だけ書く。返事は本物の頭脳が実際に返した記録だけ（録画の写し_1217 の帳面・録画の時の字の記録）。
 import os, json, shutil, re
 from PIL import Image
-G = os.path.expanduser('~/Documents/デスクトップ班/teamαの組/提出_GitHub')
+G = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))  # リポジトリの一番上
 SRC = os.path.join(G, '画面'); DOCS = os.path.join(G, 'docs')
 HERE = os.path.dirname(os.path.abspath(__file__))
 if os.path.isdir(DOCS): shutil.rmtree(DOCS)          # docs は毎回この道具だけが作る
