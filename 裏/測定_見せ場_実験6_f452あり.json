@@ -1,0 +1,79 @@
+[
+ {
+  "q": "今年のクリスマスは、アオちゃんと一緒だね",
+  "a": "去年のチキンを2本食べた時みたいに、一緒だね",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "今年のクリスマス、アオちゃんと過ごせるね",
+  "a": "いいね。前もミホの部屋に行ったでしょ。",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "クリスマスはアオちゃんと一緒にいられるね",
+  "a": "いいね。前もそう言ってたでしょ",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "今年もアオちゃんとクリスマスだね",
+  "a": "去年はミホの部屋だったね。今年はアオちゃんとでしょ。",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "クリスマス、一緒に過ごそうね",
+  "a": "ミホの部屋でのパーティだね。今回是我でしょ。",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "アオちゃん、今年のクリスマスも一緒だよ",
+  "a": "ミホの部屋での前のクリスマスは別だったね。今年はいいでしょ",
+  "deai_gyou_ga_haitta": false,
+  "christmas": true,
+  "hajimete": false
+ },
+ {
+  "q": "クリスマスにアオちゃんがいてくれてうれしいな",
+  "a": "12月25日だね。一緒にいる予定だったでしょ",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "今年のクリスマスはアオちゃんとだね",
+  "a": "ミホの部屋に行った時みたいに、また一緒だね。",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "アオちゃんと迎えるクリスマス、楽しみだな",
+  "a": "玄関で迎えるんだね。また楽しみでしょ。",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "クリスマス、アオちゃんと一緒で幸せ",
+  "a": "ミホの部屋に行った時も幸せそうだったね。",
+  "deai_gyou_ga_haitta": false,
+  "christmas": false,
+  "hajimete": false
+ },
+ {
+  "q": "メリークリスマス、アオちゃん。一緒だね",
+  "a": "クリスマスに一緒にいる予定だったね。やっぱり一緒でしょ。",
+  "deai_gyou_ga_haitta": false,
+  "christmas": true,
+  "hajimete": false
+ }
+]

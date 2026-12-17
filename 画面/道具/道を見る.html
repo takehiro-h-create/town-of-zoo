@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>道を見る</title>
+<style>
+ body{margin:0;background:#222;color:#eee;font:14px sans-serif}
+ .waku{position:relative;width:1376px;height:768px;margin:8px auto}
+ .waku img.f{position:absolute;inset:0;width:100%;height:100%}
+ svg{position:absolute;inset:0}
+ .m{position:absolute;aspect-ratio:1;transform:translateX(-50%);pointer-events:none}
+ h2{margin:10px 16px 0;font-size:16px}
+ .bar{margin:4px 16px}
+</style></head><body>
+<div class="bar">見えない道を絵の上に重ねて見るだけの画面（画面の補佐）。黄＝点・白＝線・青い輪＝寝る(neru)・赤い輪＝寄って来る(yoru)。点ごとに村人をその大きさで立たせている（アオちゃん→タイガー→ゼブラの順に回す）。
+ <label><input type="checkbox" id="hito" checked> 村人を立たせる</label></div>
+<div id="soto"></div>
+<script>
+var OOKISA = { ao: 1, tiger: 1.3, zebra: 1.42 };   // 村.html の MURABITO_NO_HYOU と同じ
+function kaku(hyou) {
+  var soto = document.getElementById("soto"); soto.innerHTML = "";
+  var hito = document.getElementById("hito").checked;
+  Object.keys(hyou.fukei).forEach(function (na) {
+    var f = hyou.fukei[na], W = 1376, H = 768;
+    var h2 = document.createElement("h2"); h2.textContent = na + "（" + f.file + "・点 " + f.ten.length + "・線 " + f.sen.length + "）"; soto.appendChild(h2);
+    var w = document.createElement("div"); w.className = "waku"; soto.appendChild(w);
+    w.innerHTML = '<img class="f" src="../' + f.file + '">';
+    var ten = {}; f.ten.forEach(function (t) { ten[t.id] = t; });
+    var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"); s.setAttribute("viewBox", "0 0 " + W + " " + H);
+    f.sen.forEach(function (p) { var a = ten[p[0]], b = ten[p[1]], l = document.createElementNS(ns, "line");
+      l.setAttribute("x1", a.x * W); l.setAttribute("y1", a.y * H); l.setAttribute("x2", b.x * W); l.setAttribute("y2", b.y * H);
+      l.setAttribute("stroke", "#fff"); l.setAttribute("stroke-width", 3); l.setAttribute("stroke-dasharray", "8 5"); s.appendChild(l); });
+    var narabi = ["ao", "tiger", "zebra"];
+    f.ten.forEach(function (t, i) {
+      if (hito) {   // 村人の枠：高さ＝舞台の31%×村人の大きさ×点の大きさ。足元は枠の 480/512
+        var id = narabi[i % 3], hh = H * 0.31 * OOKISA[id] * t.ookisa, im = document.createElement("img");
+        im.className = "m"; im.src = "../絵/" + id + (t.neru ? "_neru" : "_tatsu") + ".png";
+        im.style.height = hh + "px"; im.style.left = (t.x * W) + "px"; im.style.top = (t.y * H - hh * 480 / 512) + "px";
+        im.style.zIndex = Math.round(t.y * 1000); w.appendChild(im);
+      }
+      var c = document.createElementNS(ns, "circle"); c.setAttribute("cx", t.x * W); c.setAttribute("cy", t.y * H); c.setAttribute("r", 7);
+      c.setAttribute("fill", "#ffd400"); c.setAttribute("stroke", t.neru ? "#39f" : t.yoru ? "#f33" : "#000"); c.setAttribute("stroke-width", t.neru || t.yoru ? 5 : 2); s.appendChild(c);
+      var tx = document.createElementNS(ns, "text"); tx.setAttribute("x", t.x * W + 10); tx.setAttribute("y", t.y * H - 8); tx.setAttribute("fill", "#fff");
+      tx.setAttribute("stroke", "#000"); tx.setAttribute("stroke-width", 3); tx.setAttribute("paint-order", "stroke"); tx.setAttribute("font-size", 15);
+      tx.textContent = t.id + " " + t.ookisa; s.appendChild(tx);
+    });
+    s.style.zIndex = 2000; w.appendChild(s);
+  });
+}
+var HYOU = null;
+if (/hito=0/.test(location.search)) document.getElementById("hito").checked = false;   // 道を見る.html?hito=0 で点と線だけ
+fetch("道の表.json").then(function (r) { return r.json(); }).then(function (j) { HYOU = j; kaku(j); })
+  .catch(function (e) { document.getElementById("soto").textContent = "道の表.json が読めなかった（" + e + "）。Safari か、Chrome なら --allow-file-access-from-files で開く。"; });
+document.getElementById("hito").onchange = function () { if (HYOU) kaku(HYOU); };
+</script></body></html>

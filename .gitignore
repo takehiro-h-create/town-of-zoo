@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.log
+*.控え_*
+*.npz
+*.safetensors
+*.gguf
+頭脳/
+.venv/
+names_local.txt

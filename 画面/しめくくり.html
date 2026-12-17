@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Town of Zoo — 45 × 45 ＋ 1</title>
+<style>
+ /* 発表の締めの後ろで流す字の映像（統括・2026-12-16・第2版＝結婚式のビデオのように、ゆっくり・やわらかく）。
+    押す／スペース／→ で次の場面へすぐ進む。← で1つ戻る。R で最初から。?te=1 で手で送るだけ。 */
+ html,body{margin:0;height:100%;overflow:hidden;background:#100c14}
+ body{font-family:"Hiragino Mincho ProN","Yu Mincho","Times New Roman",serif;font-weight:600;color:#fbf3e4;cursor:pointer;user-select:none}
+ #haikei{position:fixed;inset:-60px;background:url("絵/fukei_hare_a.jpg") center/cover no-repeat;filter:blur(16px) brightness(.26) saturate(.9);animation:yukkuri 40s ease-in-out infinite alternate}
+ @keyframes yukkuri{from{transform:scale(1)}to{transform:scale(1.08)}}
+ #kage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,18,30,0) 20%,rgba(8,5,12,.8) 100%)}
+ /* やわらかい光の粒 */
+ #hikari{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+ #hikari i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,226,170,.55),rgba(255,226,170,0) 70%);filter:blur(2px);animation:uku linear infinite}
+ @keyframes uku{from{transform:translateY(12vh);opacity:0}15%{opacity:.7}85%{opacity:.5}to{transform:translateY(-112vh);opacity:0}}
+ .men{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:min(3.6vh,30px);pointer-events:none}
+ .kin{color:#f6dfa8;text-shadow:0 0 26px rgba(255,205,120,.45),0 0 4px rgba(255,235,190,.5)}
+ .deru{opacity:0;transform:translateY(14px);filter:blur(6px);transition:opacity 1.8s ease,transform 1.8s ease,filter 1.8s ease}
+ .deru.on{opacity:1;transform:none;filter:none}
+ .kieru{opacity:0!important;filter:blur(8px)!important;transition:opacity 1.4s ease,filter 1.4s ease!important}
+ /* 1 45年前 */
+ #a0{font-size:min(3.2vw,4.8vh);letter-spacing:.5em;color:#e6d8c0}
+ #a1{font-size:min(14vw,21vh);line-height:1.05;letter-spacing:.08em}
+ #a2{font-size:min(3.2vw,4.9vh);letter-spacing:.14em;line-height:1.8;white-space:nowrap}
+ /* 2 二つの45年 */
+ #men2{gap:min(5vh,44px)}
+ #men2 .gyou{font-size:min(4.2vw,6.2vh);letter-spacing:.14em;display:flex;align-items:baseline;justify-content:center;gap:.5em;white-space:nowrap}
+ #men2 .gyou .su{font-size:2.4em;line-height:1}
+ #men2 .c{display:inline-block;transition:transform 2.6s cubic-bezier(.4,0,.7,.5),opacity 2.2s ease,filter 2.2s ease}
+ /* 3 式 */
+ #shiki{font-size:min(10.5vw,15.5vh);line-height:1;white-space:nowrap;display:flex;align-items:baseline;justify-content:center;gap:.3em;transition:transform 2s cubic-bezier(.4,0,.2,1),opacity 1.6s ease,filter 1.6s ease}
+ #shiki span{display:inline-block;opacity:0;filter:blur(6px);transition:opacity 1.6s ease,filter 1.6s ease}
+ #shiki span.on{opacity:1;filter:none}
+ #shiki .kigou{color:#fbf3e4;font-size:.72em}
+ #men3.ue #shiki{transform:translateY(-24vh) scale(.6)}
+ .tobu{position:fixed;left:0;top:0;line-height:1;white-space:nowrap;transform-origin:0 0;transition:transform 2.4s cubic-bezier(.45,0,.2,1);z-index:5}
+ /* 4 そして、プラスワン */
+ #men4{justify-content:center;padding-top:27vh;gap:min(3.4vh,30px)}
+ #sosite{font-size:min(3.4vw,5vh);letter-spacing:.4em;color:#e6d8c0}
+ #tasu{font-size:min(13vw,19vh);line-height:1;letter-spacing:.06em}
+ #deai{font-size:min(4.4vw,6.4vh);letter-spacing:.16em}
+ /* 5 2026 */
+ #ookii{position:fixed;left:0;right:0;top:44%;text-align:center;font-size:min(30vw,46vh);line-height:1;letter-spacing:.06em;margin-top:-.55em;
+        opacity:0;transform:scale(.82);filter:blur(14px);transition:opacity 2.6s ease,transform 7s cubic-bezier(.2,.6,.2,1),filter 2.6s ease}
+ #ookii.on{opacity:1;transform:scale(1);filter:none}
+ #men5{justify-content:flex-end;padding-bottom:11vh}
+ #p2{font-size:min(4vw,5.8vh);letter-spacing:.22em}
+ #dai{position:fixed;left:0;right:0;bottom:3vh;text-align:center;font-family:"Times New Roman",serif;font-style:italic;font-size:min(2.2vw,3vh);letter-spacing:.3em;color:rgba(246,223,168,.6);opacity:0;transition:opacity 2.4s}
+ #dai.on{opacity:1}
+ #mae{position:fixed;left:0;right:0;top:50%;text-align:center;font:min(2vw,2.8vh) "Hiragino Sans",sans-serif;letter-spacing:.2em;color:rgba(255,255,255,.4);transition:opacity 1s}
+ #mae.kieta{opacity:0}
+ #te{position:fixed;right:18px;bottom:14px;font:13px sans-serif;color:rgba(255,255,255,.28)}
+</style></head><body>
+<div id="haikei"></div><div id="kage"></div>
+
+<div class="men" id="men1">
+  <div id="a0" class="deru">1981年</div>
+  <div id="a1" class="kin deru">45年前</div>
+  <div id="a2" class="deru">小学5年生。<br>お小遣いで、カシオのポケコンを買いました。</div>
+</div>
+
+<div class="men" id="men2">
+  <div class="gyou deru" id="g1"><span class="mo">パソコンが進化した</span><span class="su kin" id="k1">45</span><span class="mo">年</span></div>
+  <div class="gyou deru" id="g2"><span class="mo">私の</span><span class="su kin" id="k2">45</span><span class="mo">年</span></div>
+</div>
+
+<div class="men" id="men3">
+  <div id="shiki" class="kin">
+    <span id="s1">45</span><span class="kigou" id="kake">×</span><span id="s2">45</span>
+    <span class="kigou" id="wa">＝</span><span id="kotae">2025</span>
+  </div>
+</div>
+
+<div class="men" id="men4">
+  <div id="sosite" class="deru">そして、</div>
+  <div id="tasu" class="kin deru">＋1</div>
+  <div id="deai" class="deru">それが、ShipLabとの出会い。</div>
+</div>
+
+<div id="ookii" class="kin">2026</div>
+
+<div class="men" id="men5">
+  <div id="p2" class="deru">それが、私の2026です。</div>
+</div>
+<div id="dai">Town of Zoo</div>
+<div id="hikari"></div>
+<div id="te"></div>
+<div id="mae">スペースキーか、画面を押すと始まります（音楽が流れます）</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var TE = /[?&]te=1/.test(location.search);            // 手で送るだけ
+  var toki = [], ima = -1, hajimatta = false;
+  function ato(ms, f) { toki.push(setTimeout(f, ms)); }
+  function yameru() { toki.forEach(clearTimeout); toki = []; }
+  function on(id) { $(id).classList.add("on"); } function off(id) { $(id).classList.remove("on"); }
+
+  // 2つめの場面の字を1字ずつに分ける（崩すため）
+  Array.prototype.forEach.call(document.querySelectorAll("#men2 .mo"), function (el) {
+    var t = el.textContent; el.textContent = "";
+    t.split("").forEach(function (ch) { var s = document.createElement("span"); s.className = "c"; s.textContent = ch; el.appendChild(s); });
+  });
+
+  // 光の粒
+  (function () { var h = $("hikari"); for (var i = 0; i < 16; i++) { var e = document.createElement("i"), d = 10 + Math.random() * 46;
+    e.style.width = e.style.height = d + "px"; e.style.left = (Math.random() * 100) + "vw"; e.style.bottom = "-8vh";
+    e.style.animationDuration = (16 + Math.random() * 18) + "s"; e.style.animationDelay = (-Math.random() * 30) + "s"; h.appendChild(e); } })();
+
+  var ZENBU = ["a0", "a1", "a2", "g1", "g2", "s1", "s2", "kake", "wa", "kotae", "sosite", "tasu", "deai", "ookii", "p2", "dai"];
+  function modosu() {                                    // 全部を初めの形へ
+    yameru(); ZENBU.forEach(off);
+    ZENBU.concat(["shiki"]).forEach(function (id) { $(id).classList.remove("kieru"); });
+    $("men3").classList.remove("ue");
+    $("k1").style.visibility = $("k2").style.visibility = "";
+    Array.prototype.forEach.call(document.querySelectorAll("#men2 .c"), function (c) { c.style.transform = ""; c.style.opacity = ""; c.style.filter = ""; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tobu"), function (t) { t.remove(); });
+  }
+  function kesu(ids) { ids.forEach(function (id) { $(id).classList.add("kieru"); }); }
+
+  function tobasu(kara, made, go) {                      // 45 が式の場所へ、ゆっくり渡る
+    var a = kara.getBoundingClientRect(), b = made.getBoundingClientRect();
+    var t = document.createElement("div"); t.className = "tobu kin"; t.textContent = "45";
+    t.style.fontSize = getComputedStyle(kara).fontSize;
+    t.style.transform = "translate(" + a.left + "px," + a.top + "px)";
+    document.body.appendChild(t); kara.style.visibility = "hidden";
+    var hi = b.height / a.height;
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      t.style.transform = "translate(" + b.left + "px," + b.top + "px) scale(" + hi + ")";
+    }); });
+    ato(2450, function () { made.style.transition = "none"; made.classList.add("on"); t.remove();
+      requestAnimationFrame(function () { made.style.transition = ""; }); if (go) go(); });
+  }
+
+  // 場面。byou＝その場面が始まってから次へ進むまでの秒（作者の話す速さに合わせて後で直せる）
+  var BAMEN = [
+    { byou: 8, f: function () {                          // 1 45年前
+        on("a0"); ato(900, function () { on("a1"); }); ato(2800, function () { on("a2"); }); } },
+    { byou: 8, f: function () {                          // 2 二つの45年
+        kesu(["a0", "a1", "a2"]);
+        ato(1200, function () { on("g1"); }); ato(3600, function () { on("g2"); }); } },
+    { byou: 8, f: function () {                          // 3 字がほどけて 45×45＝2025
+        on("g1"); on("g2");
+        Array.prototype.forEach.call(document.querySelectorAll("#men2 .c"), function (c) {
+          var x = (Math.random() - .5) * 180, y = 26 + Math.random() * 30, r = (Math.random() - .5) * 70, d = Math.random() * 900;
+          setTimeout(function () { c.style.transform = "translate(" + x + "px," + y + "vh) rotate(" + r + "deg)"; c.style.opacity = "0"; c.style.filter = "blur(5px)"; }, d);
+        });
+        ato(700, function () { tobasu($("k1"), $("s1")); tobasu($("k2"), $("s2"), function () {
+          on("kake"); ato(1300, function () { on("wa"); }); ato(2300, function () { on("kotae"); }); }); }); } },
+    { byou: 9, f: function () {                          // 4 そして、プラスワン。それが、ShipLabとの出会い
+        ["s1", "s2", "kake", "wa", "kotae"].forEach(on); $("men3").classList.add("ue");
+        ato(1400, function () { on("sosite"); }); ato(2800, function () { on("tasu"); }); ato(5400, function () { on("deai"); }); } },
+    { byou: 0, f: function () {                          // 5 2026 が大きく
+        kesu(["shiki", "sosite", "tasu", "deai"]);
+        ato(1500, function () { on("ookii"); }); ato(5200, function () { on("p2"); }); ato(6800, function () { on("dai"); }); } }
+  ];
+
+
+  // ================= 音楽（この画面の中で音を作る。外の曲・音源は使っていない＝自分たちで書いた伴奏） =================
+  // ニ長調・ゆっくり（1小節4秒）。ピアノのような分散和音が8小節で回り、最後の場面（2026）で上の音と和音の厚みが増える。
+  // M で音を消す／出す。?oto=0 で音なし。
+  var OTO = !/[?&]oto=0/.test(location.search), ac = null, moto = null, tsugiBar = 0, bar = 0, kakari = null, takamari = false, shimai = false, damatte = false;
+  var WAON = [[50,57,62,66,69],[49,57,61,64,69],[47,54,59,62,66],[43,55,59,62,67],[42,54,57,62,66],[40,52,55,59,64],[43,55,59,62,67],[45,52,57,61,64]];
+  var NARABI = [0,1,2,3,4,3,2,3], HAKU = 0.5;
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function oto(m, t, nagasa, ookisa) {                   // 1音（やわらかく鳴って、ゆっくり消える）
+    var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(ookisa, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + nagasa); g.connect(moto);
+    [["sine", 1, 1], ["triangle", 2, 0.18], ["sine", 3, 0.05]].forEach(function (k) {
+      var o = ac.createOscillator(), gg = ac.createGain(); o.type = k[0]; o.frequency.value = hz(m) * k[1]; gg.gain.value = k[2];
+      o.connect(gg); gg.connect(g); o.start(t); o.stop(t + nagasa + 0.1); });
+  }
+  function atsumi(ws, t, nagasa, ookisa) {               // 和音の厚み（ゆっくりふくらむ）
+    ws.forEach(function (m) { var o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = hz(m + 12);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(ookisa, t + nagasa * 0.5); g.gain.linearRampToValueAtTime(0.0001, t + nagasa + 1.2);
+      o.connect(g); g.connect(moto); o.start(t); o.stop(t + nagasa + 1.4); });
+  }
+  var KYOKU = /[?&]kyoku=1/.test(location.search) ? 1 : 2;   // 2＝今ふうの軽い速さ（作者12/16 16:44「２がいいね。軽いのが良いです。」＝決まり）／1＝ゆっくり。キーの 1・2 で切り替え
+  function barNagasa() { return KYOKU === 2 ? 2.4 : 4; }
+  function don(t, ookisa) {                              // やわらかい低い拍
+    var o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+    g.gain.setValueAtTime(ookisa, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(moto); o.start(t); o.stop(t + 0.35);
+  }
+  function chi(t, ookisa) {                              // 細かい刻み（さらさらした音）
+    var n = Math.floor(ac.sampleRate * 0.05), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; f.type = "highpass"; f.frequency.value = 6500; g.gain.value = ookisa;
+    src.connect(f); f.connect(g); g.connect(moto); src.start(t);
+  }
+  function hayai(t, w) {                                 // 2＝今ふう：短くはじく音＋軽い拍。最後の場面で上の音と拍が増える
+    var h = 0.3;                                         // 8分の長さ（1小節＝2.4秒＝100拍/分）
+    oto(w[0] - 12, t, 1.6, 0.15); oto(w[0] - 12, t + h * 5, 1.0, 0.11);
+    [1, 3, 2, 4, 3, 2, 4, 3].forEach(function (n, i) { oto(w[n] + (i % 4 === 3 ? 12 : 0), t + i * h, 0.7, i % 2 ? 0.075 : 0.105); });
+    atsumi([w[1], w[3]], t, 2.4, takamari ? 0.03 : 0.016);
+    [0, 2, 4, 6].forEach(function (i) { don(t + i * h, takamari ? 0.2 : 0.13); });
+    [1, 3, 5, 7].forEach(function (i) { chi(t + i * h, takamari ? 0.05 : 0.03); });
+    if (takamari) { oto(w[4] + 12, t, 1.8, 0.1); oto(w[3] + 12, t + h * 4, 1.4, 0.085); [0, 1, 2, 3, 4, 5, 6, 7].forEach(function (i) { chi(t + i * h + h / 2, 0.02); }); }
+  }
+  function shousetsu(t) {                                // 1小節を置く
+    var w = WAON[bar % WAON.length];
+    if (KYOKU === 2 && !shimai) { hayai(t, w); bar++; return; }
+    if (shimai) {                                        // 終わりの和音（ニ長調の主和音をゆっくり重ねる）
+      [38, 50, 57, 62, 66, 69, 74].forEach(function (m, i) { oto(m, t + i * 0.22, 9, 0.16); });
+      atsumi([50, 57, 62, 66], t, 6, 0.03); clearInterval(kakari); kakari = null; return;
+    }
+    oto(w[0] - 12, t, 5.5, 0.16);
+    NARABI.forEach(function (n, i) { oto(w[n], t + i * HAKU, 3.2, i === 0 ? 0.15 : 0.1); });
+    if (takamari) { oto(w[4] + 12, t, 4, 0.11); oto(w[3] + 12, t + 2, 3.5, 0.09); atsumi(w.slice(1), t, 4, 0.028); }
+    else atsumi([w[1], w[3]], t, 4, 0.012);
+    bar++;
+  }
+  function narasu() {                                    // 音楽を始める（人が押した時にだけ呼ぶ＝ブラウザの決まり）
+    if (!OTO) return;
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      moto = ac.createGain(); moto.gain.value = 0.0001;
+      var hibiki = ac.createDelay(1), modori = ac.createGain(), shime = ac.createBiquadFilter();   // かんたんな響き
+      hibiki.delayTime.value = 0.31; modori.gain.value = 0.38; shime.type = "lowpass"; shime.frequency.value = 2600;
+      moto.connect(shime); shime.connect(ac.destination); moto.connect(hibiki); hibiki.connect(modori); modori.connect(hibiki); modori.connect(shime);
+    }
+    ac.resume(); clearInterval(kakari); bar = 0; takamari = false; shimai = false;
+    moto.gain.cancelScheduledValues(ac.currentTime); moto.gain.setValueAtTime(0.0001, ac.currentTime);
+    moto.gain.linearRampToValueAtTime(damatte ? 0.0001 : 0.55, ac.currentTime + 2.5);
+    tsugiBar = ac.currentTime + 0.15;
+    kakari = setInterval(function () { while (kakari && tsugiBar < ac.currentTime + 1.2) { shousetsu(tsugiBar); tsugiBar += barNagasa(); } }, 200);
+  }
+  function ongakuBamen(n) {                              // 場面に合わせる：最後の場面で厚くし、少し後に終わりの和音へ
+    if (!ac) return; takamari = n >= 4; shimai = false;
+    if (n >= 4) ato(15000, function () { shimai = true; });
+  }
+  function damaru() { damatte = !damatte; if (ac) { moto.gain.cancelScheduledValues(ac.currentTime); moto.gain.linearRampToValueAtTime(damatte ? 0.0001 : 0.55, ac.currentTime + 0.6); } }
+
+  function iku(n) {                                      // n番の場面へ（前の場面は出来上がりの形にしてから）
+    if (n < 0 || n >= BAMEN.length) return;
+    if (n !== ima + 1) { modosu(); for (var i = 0; i < n; i++) owari(i); } else yameru();
+    ima = n; BAMEN[n].f(); ongakuBamen(n); shirase();
+    if (!TE && BAMEN[n].byou) ato(BAMEN[n].byou * 1000, function () { iku(n + 1); });
+  }
+  function owari(i) {                                    // i番の場面の出来上がりの形（戻る・飛ぶ時に使う）
+    if (i === 0) { on("a0"); on("a1"); on("a2"); }
+    if (i === 1) { kesu(["a0", "a1", "a2"]); on("g1"); on("g2"); }
+    if (i === 2) { kesu(["g1", "g2"]); ["s1", "s2", "kake", "wa", "kotae"].forEach(on); }
+    if (i === 3) { $("men3").classList.add("ue"); on("sosite"); on("tasu"); on("deai"); }
+  }
+  function shirase() { $("te").textContent = (ima + 1) + " / " + BAMEN.length + (TE ? "　押すと次へ" : ""); }
+
+  function hajime() { $("mae").classList.add("kieta"); narasu(); ima = -1; modosu(); ato(900, function () { iku(0); }); }
+  function tsugi() { if (ima < 0) { if (!hajimatta) { hajimatta = true; hajime(); } return; } if (ima < BAMEN.length - 1) iku(ima + 1); }      // 最後の場面では、押しても何も起きない
+  document.addEventListener("click", tsugi);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === " " || e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); tsugi(); }
+    else if (e.key === "ArrowLeft") { iku(Math.max(ima - 1, 0)); }
+    else if (e.key === "r" || e.key === "R") { hajimatta = true; hajime(); }
+    else if (e.key === "m" || e.key === "M") { damaru(); }
+    else if (e.key === "1" || e.key === "2") { KYOKU = +e.key; $("te").textContent = "音楽 " + KYOKU + (KYOKU === 2 ? "（今ふう）" : "（ゆっくり）"); }
+  });
+  window.SHIME = { hajime: function () { hajimatta = true; hajime(); }, oto: function () { return ac ? { joutai: ac.state, bar: bar, takamari: takamari, shimai: shimai } : null; }, iku: iku, ima: function () { return ima; } };   // 確かめ用
+  // 自動では始めない：人が押した時に始まる（音はブラウザの決まりで、押さないと出せない）
+})();
+</script>
+</body></html>

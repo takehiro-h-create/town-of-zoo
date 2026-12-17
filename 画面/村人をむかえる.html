@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>村人をむかえる ─ Town of Zoo</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% 0%, #34406e 0%, #1b1f33 70%); color:#fff; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif; }
+  #waku { max-width:1180px; margin:0 auto; padding:12px 24px 14px; }
+  h1 { font-size:28px; margin:0 0 2px; text-align:center; }
+  #setsumei { text-align:center; font-size:18px; color:#c9cfe8; margin:0 0 10px; }
+  #naka { display:grid; grid-template-columns:auto 70px auto; gap:10px; align-items:center; justify-content:center; }
+  .hako { width:min(42vw, calc(100vh - 300px), 480px); }
+  .hako { background:#fffdf6; color:#2c2f44; border-radius:24px; aspect-ratio:1/1; position:relative; overflow:hidden; box-shadow:0 8px 0 rgba(0,0,0,.3); }
+  #oku { border:4px dashed #b9a76a; cursor:pointer; display:flex; align-items:center; justify-content:center; text-align:center; }
+  #oku.ue { border-color:#f2b53a; background:#fff3c9; }
+  #oku .annai { font-size:22px; line-height:1.7; color:#6a6f88; padding:20px; }
+  #oku .annai b { display:block; font-size:54px; }
+  #shashin { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none; }
+  #yaji { font-size:56px; text-align:center; color:#f2b53a; }
+  #deki { background:linear-gradient(#cfe9f7, #e8f6df 62%, #d9c59a 62%); display:flex; align-items:flex-end; justify-content:center; }
+  #deki .annai { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:22px; color:#6a7a8a; text-align:center; padding:20px; }
+  /* 待つ間：写真が少しずつ絵に変わる（にじむ→色がまとまる）。本物の途中の絵ではない（見せ方だけ） */
+  #henshin { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
+  body[data-joutai="matsu"] #henshin { opacity:1; animation:henshin 9s ease-in-out forwards; }
+  @keyframes henshin { 0% { filter:none; } 40% { filter:blur(3px) saturate(1.6) contrast(1.25); } 100% { filter:blur(9px) saturate(2.2) contrast(1.5) brightness(1.15); } }
+  #kirakira { position:absolute; inset:0; pointer-events:none; opacity:0; background:
+    radial-gradient(circle at 20% 30%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 20%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 80% 65%, #fff 0 2px, transparent 3px), radial-gradient(circle at 35% 75%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 55% 45%, #fff 0 2px, transparent 3px); }
+  body[data-joutai="matsu"] #kirakira { opacity:1; animation:kira 1.2s ease-in-out infinite alternate; }
+  @keyframes kira { from { transform:scale(1) rotate(0deg); opacity:.4; } to { transform:scale(1.15) rotate(8deg); opacity:1; } }
+  #e { position:relative; width:92%; margin-bottom:4%; opacity:0; transform:scale(.6); transition:opacity .9s, transform .9s cubic-bezier(.2,1.5,.4,1); }
+  body[data-joutai="dekita"] #e, body[data-joutai="kari"] #e { opacity:1; transform:none; }
+  body[data-joutai="dekita"] #deki .annai, body[data-joutai="kari"] #deki .annai, body[data-joutai="matsu"] #deki .annai { display:none; }
+  #byou { position:absolute; left:0; right:0; bottom:14px; text-align:center; font-size:22px; font-weight:700; color:#2c2f44; text-shadow:0 0 6px #fff; display:none; }
+  body[data-joutai="matsu"] #byou { display:block; }
+  #mihon { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; width:min(42vw, calc(100vh - 300px), 480px); }
+  #mihon span { font-size:15px; color:#c9cfe8; width:100%; }
+  #mihon button { width:58px; height:58px; border-radius:14px; border:3px solid transparent; padding:0; overflow:hidden; background:#000; cursor:pointer; }
+  #mihon button.erabi { border-color:#f2b53a; }
+  #mihon img { width:100%; height:100%; object-fit:cover; display:block; }
+  #shita { margin-top:10px; display:flex; gap:16px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  #shita label { font-size:20px; }
+  #namae { font:inherit; font-size:26px; font-weight:700; width:240px; padding:10px 16px; border-radius:14px; border:3px solid #6f86d6; background:#f4f7ff; color:#2c2f44; }
+  button.ookii { font:inherit; font-size:26px; font-weight:700; border:0; border-radius:999px; padding:12px 44px; cursor:pointer; }
+  #suru { background:#e2574c; color:#fff; box-shadow:0 7px 0 #a8372e; }
+  #iku { background:#2f9e5b; color:#fff; box-shadow:0 7px 0 #1f6e3e; display:none; }
+  body[data-joutai="dekita"] #iku, body[data-joutai="kari"] #iku { display:inline-block; animation:yobu 1.1s ease-in-out infinite; }
+  body[data-joutai="dekita"] #suru, body[data-joutai="kari"] #suru, body[data-joutai="matsu"] #suru { display:none; }
+  @keyframes yobu { 50% { transform:scale(1.05); } }
+  button:disabled { opacity:.35; cursor:default; }
+  #shirase { text-align:center; font-size:19px; min-height:1.6em; margin-top:10px; color:#c9cfe8; }
+  #shirase.dame { color:#ffb3a8; font-weight:700; }
+  /* 用意の絵に切り替えた時の正直な知らせ（隅に小さく） */
+  #sumi { position:absolute; right:10px; top:10px; max-width:70%; background:rgba(44,47,68,.82); color:#fff; font-size:14px; line-height:1.45; padding:6px 10px; border-radius:10px; display:none; }
+  body[data-joutai="kari"] #sumi { display:block; }
+  /* 図鑑のカード：絵が出たら、右の箱がそのまま図鑑の1枚になる */
+  #midashi, #joho { position:absolute; left:0; right:0; display:none; z-index:2; }
+  #midashi { top:0; padding:8px 16px; background:#c7533f; color:#fff; font-size:20px; font-weight:700; letter-spacing:.08em; }
+  #midashi b { float:right; font-family:Georgia,serif; }
+  #joho { bottom:0; padding:10px 14px; background:rgba(255,253,246,.96); border-top:3px solid #e6d9b0; gap:12px; align-items:center; }
+  #joho img { width:74px; height:74px; border-radius:50%; object-fit:cover; border:3px solid #fff; box-shadow:0 0 0 2px #c7533f; flex:none; }
+  #joho dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:1px 10px; font-size:16px; line-height:1.45; }
+  #joho dt { color:#8b7d5a; } #joho dd { margin:0; font-weight:700; }
+  #joho dd.na { font-size:22px; }
+  body[data-joutai="dekita"] #midashi, body[data-joutai="kari"] #midashi { display:block; }
+  body[data-joutai="dekita"] #joho, body[data-joutai="kari"] #joho { display:flex; }
+  body[data-joutai="dekita"] #e, body[data-joutai="kari"] #e { width:60%; margin-bottom:29%; }
+  body[data-joutai="kari"] #sumi { top:auto; bottom:31%; }
+  #zukan-e { color:#c9cfe8; font-size:16px; }
+  #sumi-shita { position:fixed; right:12px; bottom:10px; font-size:13px; color:#8f96b8; }
+  @media (max-width:860px) { #naka { grid-template-columns:1fr; } #yaji { transform:rotate(90deg); } }
+</style>
+</head>
+<body data-joutai="erabu" data-e="" data-ayamari="0">
+<div id="waku">
+  <h1>村人をむかえる</h1>
+  <p id="setsumei">写真を入れて「村人にする」を押すと、その子がイラストになって村に来ます。</p>
+  <div id="naka">
+    <div>
+      <div id="oku" class="hako" tabindex="0" role="button" aria-label="写真を選ぶ">
+        <div class="annai"><b>📷</b>写真をここに引いて落とす<br>または、押して選ぶ</div>
+        <img id="shashin" alt="入れた写真">
+      </div>
+      <div id="mihon"><span>アオちゃんの写真から選ぶ：</span></div>
+    </div>
+    <div id="yaji">➜</div>
+    <div id="deki" class="hako">
+      <div class="annai">ここにイラストが出ます</div>
+      <img id="henshin" alt="">
+      <div id="kirakira"></div>
+      <img id="e" alt="村人のイラスト">
+      <div id="byou"></div>
+      <div id="sumi"></div>
+      <div id="midashi">どうぶつ図鑑 <b id="c-no">No.1</b></div>
+      <div id="joho"><img id="c-shashin" alt="元の写真"><dl>
+        <dt>名前</dt><dd class="na" id="c-namae"></dd><dt>種類</dt><dd id="c-shurui"></dd>
+        <dt>村に来た日</dt><dd id="c-hi"></dd><dt>とくちょう</dt><dd id="c-toku"></dd></dl></div>
+    </div>
+  </div>
+  <div id="shita">
+    <label for="namae">名前</label><input id="namae" value="アオちゃん" maxlength="12">
+    <label for="shurui">種類</label><input id="shurui" value="ねこ" maxlength="10" style="font:inherit;font-size:22px;width:120px;padding:10px 12px;border-radius:14px;border:3px solid #6f86d6;background:#f4f7ff;color:#2c2f44">
+    <button id="suru" class="ookii" type="button" disabled>村人にする</button>
+    <button id="iku" class="ookii" type="button">村へ行く ➜</button>
+    <a id="zukan-e" href="図鑑.html">図鑑を見る</a>
+  </div>
+  <div id="shirase" aria-live="polite">写真を入れてください。</div>
+  <input id="erabu" type="file" accept="image/*" hidden>
+</div>
+<div id="sumi-shita">写真は、絵を作るAI（Gemini）にだけ送ります。</div>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, body = document.body;
+  var YOUI = "絵/ao_tatsu.png";               // 絵の型が使えない時の用意の絵（前に作ったアオちゃん）
+  var MATSU = 45000;                           // 画面が待つのはここまで（声の係は40秒で返す）
+  var okuri = null, eNoNa = "", kari = false, t0 = 0, byouT = 0;
+  var aizu = {}; location.hash.replace(/^#/, "").split("&").forEach(function (p) { var k = p.split("="); if (k[0]) aizu[k[0]] = decodeURIComponent(k[1] || ""); });
+  window.addEventListener("error", function () { body.dataset.ayamari = String(+body.dataset.ayamari + 1); });
+  function shirase(ji, dame) { $("shirase").textContent = ji; $("shirase").classList.toggle("dame", !!dame); }
+  function setJ(j) { body.dataset.joutai = j; }
+
+  // ---------- 写真を入れる ----------
+  function shashinWoOku(src, o) {
+    okuri = o; $("shashin").src = src; $("shashin").style.display = "block"; $("oku").querySelector(".annai").style.display = "none";
+    $("henshin").src = src; $("suru").disabled = false; setJ("erabu"); $("e").removeAttribute("src");
+    shirase("名前を確かめて、「村人にする」を押してください。");
+  }
+  function fairu(f) {
+    if (!f || !/^image\//.test(f.type)) return shirase("写真のファイルを入れてください。", true);
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {                  // 大きい写真は、送る前にこの Mac の中で縮める（1600まで）
+      var r = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      document.querySelectorAll("#mihon button").forEach(function (b) { b.classList.remove("erabi"); });
+      shashinWoOku(url, { shashin: c.toDataURL("image/jpeg", 0.9) });
+    };
+    im.onerror = function () { shirase("この写真は読めませんでした。ほかの写真を入れてください。", true); };
+    im.src = url;
+  }
+  $("oku").addEventListener("click", function () { if (body.dataset.joutai !== "matsu") $("erabu").click(); });
+  $("oku").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("erabu").click(); } });
+  $("erabu").addEventListener("change", function () { fairu(this.files[0]); this.value = ""; });
+  ["dragenter", "dragover"].forEach(function (n) { $("oku").addEventListener(n, function (e) { e.preventDefault(); $("oku").classList.add("ue"); }); });
+  ["dragleave", "drop"].forEach(function (n) { $("oku").addEventListener(n, function (e) { e.preventDefault(); $("oku").classList.remove("ue"); }); });
+  $("oku").addEventListener("drop", function (e) { if (body.dataset.joutai !== "matsu") fairu(e.dataTransfer.files[0]); });
+  document.addEventListener("dragover", function (e) { e.preventDefault(); }); document.addEventListener("drop", function (e) { e.preventDefault(); });
+
+  // 見本（アオちゃんの写真4枚）
+  fetch("/mukae/mihon").then(function (r) { return r.json(); }).then(function (d) {
+    (d.mihon || []).forEach(function (na, i) {
+      var b = document.createElement("button"), im = document.createElement("img"); b.type = "button"; b.title = na; b.dataset.i = i;
+      im.src = "/mukae/mihon/" + encodeURIComponent(na); im.alt = na; b.appendChild(im); $("mihon").appendChild(b);
+      b.addEventListener("click", function () {
+        if (body.dataset.joutai === "matsu") return;
+        document.querySelectorAll("#mihon button").forEach(function (x) { x.classList.toggle("erabi", x === b); });
+        shashinWoOku(im.src, { mihon: i });
+      });
+    });
+    if (aizu.mihon !== undefined) { var b = document.querySelectorAll("#mihon button")[+aizu.mihon]; if (b) { b.click(); if (aizu.jidou) setTimeout(function () { $("suru").click(); }, 400); } }
+  }).catch(function () {});
+
+  // ---------- 村人にする ----------
+  function hizuke(s) { var m = /^(\d+)-(\d+)-(\d+)/.exec(s || ""); return m ? (+m[1]) + "年" + (+m[2]) + "月" + (+m[3]) + "日" : ""; }
+  function kaado(z) {                          // 図鑑のカードに書く（作れた時は新しい図鑑、作れなかった時は前の図鑑の中身）
+    z = z || {}; $("c-no").textContent = "No." + (z.no || 1);
+    $("c-namae").textContent = $("namae").value.trim() || z.namae || "アオちゃん";
+    $("c-shurui").textContent = $("shurui").value.trim() || z.shurui || "";
+    $("c-hi").textContent = hizuke(z.kita_hi) || hizuke(new Date().toISOString());
+    $("c-toku").textContent = z.tokuchou || "";
+    $("c-shashin").src = $("shashin").src;    // 元の写真（いま入れた物）
+  }
+  function owaru(ok, e, wake) {
+    clearInterval(byouT); var s = ((performance.now() - t0) / 1000).toFixed(1);
+    kari = !ok; eNoNa = ok ? e : ""; body.dataset.e = eNoNa; body.dataset.byou = s;
+    $("e").src = ok ? "絵/mukae/" + e : YOUI;
+    if (ok) { setJ("dekita"); shirase(s + "秒でイラストになり、図鑑に入りました。「村へ行く」を押すと、村に来ます。"); }
+    else {
+      setJ("kari"); $("sumi").textContent = "いまは絵を作れなかったので（" + wake + "）、前に作ったアオちゃんの絵を出しています。";
+      shirase("「村へ行く」を押すと、村に来ます。");
+    }
+  }
+  $("suru").addEventListener("click", function () {
+    if (!okuri) return;
+    setJ("matsu"); t0 = performance.now(); shirase("イラストにしています…（10秒くらい）");
+    byouT = setInterval(function () { $("byou").textContent = "絵にしています… " + Math.floor((performance.now() - t0) / 1000) + "秒"; }, 200);
+    var o = {}; for (var k in okuri) o[k] = okuri[k]; o.namae = $("namae").value.trim(); o.shurui = $("shurui").value.trim();
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, MATSU);
+    fetch("/mukae", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o), signal: ac ? ac.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { clearTimeout(tm); kaado(d && d.zukan); d && d.ok ? owaru(true, d.e) : owaru(false, "", (d && d.wake) || "絵の型の断り"); },
+            function () { clearTimeout(tm); kaado(null); owaru(false, "", "時間がかかりすぎた"); });
+  });
+  $("iku").addEventListener("click", function () {
+    var na = $("namae").value.trim() || "アオちゃん";
+    location.href = "村.html#mukae=" + encodeURIComponent(kari ? "kari" : eNoNa) + "&namae=" + encodeURIComponent(na);
+  });
+})();
+</script>
+</body>
+</html>
