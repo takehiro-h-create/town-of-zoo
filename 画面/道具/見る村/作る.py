@@ -1,0 +1,90 @@
+# 「見る村」を 提出_GitHub/docs/ に作る（12/17 14:18 林さん「1でいこう」）。サーバー・頭脳なしの静的ページ（GitHub Pages）。
+#   元の 画面/ は読むだけ。docs の中だけ書く。返事は本物の頭脳が実際に返した記録だけ（録画の写し_1217 の帳面・録画の時の字の記録）。
+import os, json, shutil, re
+from PIL import Image
+G = os.path.expanduser('~/Documents/デスクトップ班/teamαの組/提出_GitHub')
+SRC = os.path.join(G, '画面'); DOCS = os.path.join(G, 'docs')
+HERE = os.path.dirname(os.path.abspath(__file__))
+if os.path.isdir(DOCS): shutil.rmtree(DOCS)          # docs は毎回この道具だけが作る
+os.makedirs(os.path.join(DOCS, '道具'))
+
+# 1. 絵：使う物だけ、携帯で重くない大きさに（立ち姿 512→256・パレット化／風景 →1024幅）
+ZUKAN = json.load(open(os.path.join(SRC, '図鑑', 'ao.json'), encoding='utf-8'))
+iru_mukae, iru_shashin = os.path.basename(ZUKAN['e']), os.path.basename(ZUKAN['shashin'])
+def chiisaku(src, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True); im = Image.open(src)
+    if src.lower().endswith('.png'):
+        im = im.convert('RGBA'); im.thumbnail((256, 256), Image.LANCZOS)
+        im.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(dst, optimize=True)
+    else:
+        im = im.convert('RGB'); im.thumbnail((1024, 1024), Image.LANCZOS); im.save(dst, 'JPEG', quality=78, optimize=True, progressive=True)
+for f in os.listdir(os.path.join(SRC, '絵')):
+    p = os.path.join(SRC, '絵', f)
+    if os.path.isfile(p) and f.lower().endswith(('.png', '.jpg')): chiisaku(p, os.path.join(DOCS, '絵', f))
+shutil.copy(os.path.join(SRC, '絵', '一覧.js'), os.path.join(DOCS, '絵', '一覧.js'))
+chiisaku(os.path.join(SRC, '絵', 'mukae', iru_mukae), os.path.join(DOCS, '絵', 'mukae', iru_mukae))
+for f in [iru_shashin, 'tiger_shashin.jpg', 'zebra_shashin.jpg']: chiisaku(os.path.join(SRC, '絵', 'zukan', f), os.path.join(DOCS, '絵', 'zukan', f))
+for f in ['道の表.json', 'しぐさの一言.json', '風景の表.json']: shutil.copy(os.path.join(SRC, '道具', f), os.path.join(DOCS, '道具', f))
+
+# 2. 図鑑（声の係の /zukan と同じ中身）・アルバム（提出用の 裏/思い出.json＝作り物のユイの思い出）
+HAJIME = {"ao": {"id": "ao", "no": 1, "namae": "アオちゃん", "shurui": "ねこ", "e": "絵/ao_tatsu.png", "shashin": "絵/zukan/ao_shashin.jpg", "kita_hi": "2026-12-16", "tokuchou": "よくあくびをする"},
+          "tiger": {"id": "tiger", "no": 2, "namae": "タイガー", "shurui": "トラ", "e": "絵/tiger_tatsu.png", "shashin": "絵/zukan/tiger_shashin.jpg", "kita_hi": "2026-12-16", "tokuchou": "やさしい、みんなのお姉さん"},
+          "zebra": {"id": "zebra", "no": 3, "namae": "ゼブラ", "shurui": "シマウマ", "e": "絵/zebra_tatsu.png", "shashin": "絵/zukan/zebra_shashin.jpg", "kita_hi": "2026-12-16", "tokuchou": "ちょっといじわる。でも本当はみんなが好き"}}
+import importlib.util
+sp = importlib.util.spec_from_file_location('koe', os.path.join(SRC, '道具', '声の係.py'))
+src_koe = open(os.path.join(SRC, '道具', '声の係.py'), encoding='utf-8').read()
+m = re.search(r'ZUKAN_HAJIME\s*=\s*(\{.*?\n\})', src_koe, re.S)          # 元の初めの形をそのまま使う（字を写し直さない）
+if m: HAJIME = eval(m.group(1))
+ken = []
+for i in ['ao', 'tiger', 'zebra']:
+    d = dict(HAJIME[i])
+    if i == 'ao': d.update({k: ZUKAN[k] for k in ['e', 'shashin', 'namae', 'shurui', 'kita_hi', 'tokuchou'] if k in ZUKAN})
+    ken.append(d)
+om = json.load(open(os.path.join(G, '裏', '思い出.json'), encoding='utf-8'))['murabito']; om = next(iter(om.values()))['omoide']
+arubamu = [{"fid": x.get("fid"), "hi": x.get("date", ""), "ji": x.get("text", ""), "tsuika": bool(x.get("tsuika"))} for x in om]
+
+# 3. 返事の記録（本物の頭脳の出力だけ）。kiroku.json は ここで選んだ行を 元の記録から引いて作る（字を手で写さない）
+SHI = os.environ.get('TOZ_KIROKU_DIR', '録画の写し')  # 録画用の写しの係の帳面の置き場（公開版には入れていない）
+KAKERA = os.environ.get('TOZ_KAKERA_DIR', 'かけら')  # 録画の時の吹き出しの記録の置き場（公開版には入れていない）
+import glob
+choumen = {}
+for d in sorted(glob.glob(os.path.join(SHI, '戻す前の控え_*'))) + [SHI]:
+    p = os.path.join(d, '会話帳面.jsonl')
+    if os.path.exists(p):
+        for l in open(p, encoding='utf-8'):
+            try: r = json.loads(l); choumen[(r['mura'], r['hitokoto'])] = r
+            except Exception: pass
+ji_d1 = json.load(open(os.path.join(KAKERA, '字_220531.json'), encoding='utf-8'))['d1']   # 12/16 22:05 の録画（本物の頭脳）の吹き出しの字
+def d1(n, mae=''):
+    s = ji_d1[n]; s = s.split('｜', 1)[1] if '｜' in s else s; s = s.split(' ／ ')[0]
+    assert s.startswith('ao：'); return s[3:]
+TOI = [   # (村人, ユイの一言, 返事の出どころ)
+    ('アオちゃん', 'アオちゃん、好きな飲み物はホットココアなんだ', ('d1', 1)),
+    ('アオちゃん', 'それは前の話だよ、今は抹茶ラテだよ', ('d1', 2)),
+    ('アオちゃん', '今年のクリスマスは、アオちゃんと一緒だね', ('d1', 3)),
+    ('アオちゃん', 'アオちゃん、聞いて！今日ね、レン君と一緒に帰ってきたんだ！', 'choumen'),
+    ('アオちゃん', 'アオちゃん雨が降り出しちゃったよ。', 'choumen'),
+    ('アオちゃん', 'アオちゃん、聞いてよ。今日、部活に楽譜を忘れて、先輩に借りたんだ', 'choumen'),
+    ('タイガー', '今日は寒いね', 'choumen'),
+]
+kiroku = []
+for mura, toi, de in TOI:
+    if de == 'choumen':
+        r = choumen[(mura, toi)]; kiroku.append({"mura": mura, "toi": toi, "henji": r['henji'], "toki": r['ts'][:16].replace('T', ' '), "doko": "録画用の写しの帳面"})
+    else:
+        kiroku.append({"mura": mura, "toi": toi, "henji": d1(de[1]), "toki": "2026-12-16 22:05", "doko": "録画の時の吹き出しの記録"})
+demukae = {"アオちゃん": {"ji": d1(0), "toki": "2026-12-16 22:05", "doko": "録画の時の吹き出しの記録"}}
+json.dump({"zukan": ken, "arubamu": arubamu, "kiroku": kiroku, "demukae": demukae}, open(os.path.join(DOCS, 'kiroku.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+open(os.path.join(DOCS, 'kiroku.js'), 'w', encoding='utf-8').write('window.MIRU_KIROKU = ' + json.dumps({"zukan": ken, "arubamu": arubamu, "kiroku": kiroku, "demukae": demukae}, ensure_ascii=False) + ';\n')
+
+# 4. 頁：村・図鑑は元のままに、頭に「見る村」の差し込み（miru.js）を1行足すだけ
+for na in ['村.html', '図鑑.html']:
+    t = open(os.path.join(SRC, na), encoding='utf-8').read()
+    t = t.replace('<head>', '<head>\n<script src="kiroku.js"></script><script src="miru.js"></script>', 1)
+    assert 'miru.js' in t
+    open(os.path.join(DOCS, na), 'w', encoding='utf-8').write(t)
+for f in ['miru.js', 'index.html']: shutil.copy(os.path.join(HERE, f), os.path.join(DOCS, f))
+open(os.path.join(DOCS, '.nojekyll'), 'w').close()
+tot = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(DOCS) for f in fs)
+print('できました', DOCS, '%.1fMB' % (tot / 1e6), '返事の記録', len(kiroku), '件')
+for k in kiroku: print(' ', k['mura'], '｜', k['toi'], '→', k['henji'])

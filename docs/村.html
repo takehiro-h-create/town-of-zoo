@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script src="kiroku.js"></script><script src="miru.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Town of Zoo</title>
+<!--
+  Town of Zoo（村の画面）。書いた人：画面の役（2026-12-16・頼み2で作り直し）。
+  このファイルと、となりの 絵/ フォルダだけで動く（外の物は引かない）。開くだけ。
+  裏とつなぐ所： window.MURA.henji = async (言葉) => 返事の字
+  絵の一覧： 絵/一覧.js（道具/絵をそろえる係.py が書く。キーワード → 絵）。20秒おきに読み直すので、絵が増えたら勝手に反応する。
+  試し用の合図（アドレスの # の後ろ）： #fukei=名前  #iu=話しかける言葉  #kiku=1  #ugoki=動きの名前  #x=0〜1
+-->
+<style>
+  :root { --sen:#3a3f55; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#1d2233; color:#f3f1ea;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif; }
+  /* 窓いっぱい：村の絵は形を保って一番大きく。余る所は同じ絵をぼかして敷く（黒い余白を出さない） */
+  #waku { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+  #haikei { position:fixed; inset:-40px; width:calc(100% + 80px); height:calc(100% + 80px); object-fit:cover; filter:blur(28px) brightness(.85) saturate(1.1); }
+
+  /* 村（舞台）。風景の絵と同じ 1376:768 */
+  #mura { position:relative; width:min(100vw, calc(100vh * 1376 / 768)); aspect-ratio:1376/768; overflow:hidden; container-type:inline-size;
+    background:#89c4ee; box-shadow:0 0 40px rgba(0,0,0,.35); }
+  .fukei { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .7s ease; }
+  .fukei.mae { opacity:1; }
+
+  /* 灯り（クリスマスの絵の、街灯・星・電飾の位置に重ねる光） */
+  #akari { position:absolute; inset:0; opacity:0; transition:opacity .7s; pointer-events:none; mix-blend-mode:screen; }
+  #mura[data-akari="xmas"] #akari { opacity:1; }
+  #akari i { position:absolute; border-radius:50%; transform:translate(-50%,-50%);
+    background:radial-gradient(circle, rgba(255,236,170,.95) 0%, rgba(255,200,90,.55) 28%, rgba(255,170,60,0) 70%);
+    animation:matataki 2.6s ease-in-out infinite; }
+  @keyframes matataki { 0%,100%{opacity:.35; transform:translate(-50%,-50%) scale(.8);} 50%{opacity:1; transform:translate(-50%,-50%) scale(1.15);} }
+
+  /* 降る物（雪・花びら・紙ふぶき） */
+  #yuki { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  /* 年の字が出る風景の切り替え（クリスマス）：背景がじんわり消えて夜の色 → 大きな 2026（はじまり.html と同じ字） → 風景が灯るように */
+  #yami { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 42%, #24305a 0%, #121a36 55%, #070b1a 100%); }
+  #mura[data-shiki] .fukei { transition:opacity 1.9s cubic-bezier(.6,0,.8,.4); }
+  #mura[data-shiki="arawasu"] .fukei { transition:opacity 1.9s cubic-bezier(.25,.1,.4,1); }
+  #mura[data-shiki] .fukidashi { opacity:0 !important; }
+  #shiki { position:absolute; left:0; right:0; top:24%; text-align:center; pointer-events:none; z-index:6; line-height:1;
+    font-family:"Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; font-weight:900; opacity:0; visibility:hidden;
+    transition:top .9s cubic-bezier(.4,0,.2,1), opacity .5s; }
+  #shiki .toshi { display:block; font-size:21cqw; letter-spacing:.06em; color:#ffd98a; transform:scale(.6); opacity:0;
+    text-shadow:0 0 1.6cqw rgba(255,190,90,.75), 0 0 4cqw rgba(255,170,60,.45), 0 .3cqw 0 rgba(0,0,0,.3);
+    transition:transform 1.1s cubic-bezier(.2,1.3,.4,1), opacity .9s, font-size .9s cubic-bezier(.4,0,.2,1); }
+  #shiki .kotoba { display:block; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; font-size:7cqw; letter-spacing:.08em; color:#fff3df; margin-top:1.2cqw;
+    text-shadow:0 0 1.2cqw rgba(255,200,120,.7), 0 .25cqw 0 rgba(0,0,0,.35); opacity:0; transform:translateY(30%);
+    transition:opacity .8s, transform .8s, font-size .9s cubic-bezier(.4,0,.2,1), margin-top .9s; }
+  #shiki.toshi { opacity:1; visibility:visible; }
+  #shiki.toshi .toshi { transform:none; opacity:1; animation:hikaru 1.6s ease-in-out infinite alternate; }
+  #shiki.kotoba .kotoba { opacity:1; transform:none; }
+  #shiki.osamaru { top:3.5%; }
+  #shiki.osamaru .toshi { font-size:12cqw; letter-spacing:.04em; }
+  #shiki.osamaru .kotoba { font-size:6cqw; margin-top:.4cqw; }
+  @keyframes hikaru { from { text-shadow:0 0 1.2cqw rgba(255,190,90,.6), 0 0 3cqw rgba(255,170,60,.35), 0 .3cqw 0 rgba(0,0,0,.3); }
+                      to   { text-shadow:0 0 2.4cqw rgba(255,214,120,.95), 0 0 6cqw rgba(255,170,60,.6), 0 .3cqw 0 rgba(0,0,0,.3); } }
+  /* 切り替えの後の大きな字は、はじまりと同じ金色のまま（落ちて来る動きはしない） */
+  #ooji.shiki-ato { font-family:"Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; }
+  #ooji.shiki-ato b { background:none; color:#ffd98a; -webkit-text-fill-color:#ffd98a; -webkit-text-stroke:0; filter:none;
+    text-shadow:0 0 1.6cqw rgba(255,190,90,.75), 0 0 4cqw rgba(255,170,60,.45), 0 .3cqw 0 rgba(0,0,0,.3); }
+  #ooji.shiki-ato .kotoba b { color:#fff3df; -webkit-text-fill-color:#fff3df; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; }
+  #mura[data-ooji="1"] #ooji.shiki-ato b { animation:none; }
+
+  /* 大きな字 */
+  #ooji { position:absolute; left:0; right:0; top:3.5%; text-align:center; pointer-events:none;
+    font-weight:900; line-height:1.02; opacity:0; visibility:hidden; }
+  #mura[data-ooji="1"] #ooji { opacity:1; visibility:visible; }
+  #ooji .toshi { display:block; font-size:12cqw; letter-spacing:.04em; }
+  #ooji .kotoba { display:block; font-size:6cqw; letter-spacing:.06em; margin-top:.4cqw; }
+  #ooji b { display:inline-block; font-weight:900;
+    background:linear-gradient(180deg,#fffbe2 0%,#ffe27a 38%,#ffb52e 70%,#ff8a3c 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+    -webkit-text-stroke:.09cqw rgba(120,40,10,.55);
+    filter:drop-shadow(0 0 .7cqw rgba(255,214,110,.95)) drop-shadow(0 .35cqw 0 rgba(120,30,20,.55)) drop-shadow(0 0 2.2cqw rgba(255,150,60,.6)); }
+  #mura[data-ooji="1"] #ooji b { animation:ochiru .9s cubic-bezier(.2,1.5,.4,1) both, fuwa 3.2s ease-in-out 1.2s infinite; }
+  @keyframes ochiru { 0%{opacity:0; transform:translateY(-140%) scale(.4) rotate(-12deg);} 100%{opacity:1; transform:none;} }
+  @keyframes fuwa { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-6%);} }
+
+  /* 思い出の1枚（写真のカード） */
+  #omoide { position:absolute; right:3%; top:5%; width:30%; padding:1cqw 1cqw .6cqw; background:#fffdf6; border-radius:.6cqw;
+    box-shadow:0 .6cqw 2cqw rgba(0,0,0,.45); transform:rotate(3deg) scale(.5); opacity:0; pointer-events:none;
+    transition:opacity .35s, transform .45s cubic-bezier(.2,1.5,.4,1); }
+  #omoide.deru { opacity:1; transform:rotate(3deg) scale(1); }
+  #omoide img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:.3cqw; background:#ddd; }
+  #omoide div { color:#3a3f55; font-size:1.7cqw; font-weight:700; text-align:center; padding-top:.5cqw; }
+
+  /* 村人（押せる） */
+  .murabito .atari { position:absolute; pointer-events:auto; }
+  .oku-atari { position:absolute; z-index:4; display:none; cursor:pointer; touch-action:none; }      /* 押せるのは体の箱の中と名札だけ（枠の透明な所で後ろの子を隠さない） */
+  .murabito { position:absolute; left:0; bottom:10.1%; height:31%; aspect-ratio:1; will-change:transform; cursor:pointer; outline:none; pointer-events:none;
+    -webkit-tap-highlight-color:transparent; touch-action:none; }
+  /* 最初の10秒の手引き（初めての人へ・さわったら消える） */
+  #tebiki { position:absolute; left:50%; bottom:7.4cqw; z-index:8; transform:translate(-50%, 0); opacity:0; pointer-events:none;
+    background:rgba(255,253,246,.96); color:#3b2a08; border:.25cqw solid #e0a93a; border-radius:1.4cqw; padding:.7cqw 1.6cqw; font-size:1.65cqw; font-weight:700; line-height:1.55; text-align:center; box-shadow:0 .4cqw 0 rgba(30,34,60,.25); white-space:nowrap; }
+  #tebiki.deru { opacity:1; }
+  #tebiki b { color:#c7533f; }
+  #erabu { position:absolute; z-index:6; display:none; gap:.7cqw; transform:translate(-50%, -100%); pointer-events:auto; }
+  #erabu.deru { display:flex; animation:erabuDeru .22s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes erabuDeru { from { transform:translate(-50%, -80%) scale(.6); opacity:0; } }
+  #erabu button { font-size:1.7cqw; font-weight:700; padding:.55cqw 1.5cqw; border-radius:2cqw; border:.22cqw solid #fff; color:#fff; box-shadow:0 .35cqw 0 rgba(30,34,60,.3); cursor:pointer; font-family:inherit; }
+  #erabu .nade { background:#ff7a9a; } #erabu .hanasu { background:#e0533f; }
+  .murabito .haato { position:absolute; top:18%; font-size:2.3cqw; color:#ff5d86; text-shadow:0 0 .3cqw #fff; pointer-events:none;
+    animation:haato 1.3s ease-out forwards; }
+  @keyframes haato { 0%{opacity:0; transform:translate(-50%,0) scale(.5);} 20%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-150%) scale(1.25);} }
+  .murabito .kage { position:absolute; left:18%; right:18%; bottom:3.5%; height:7%; border-radius:50%;
+    background:radial-gradient(ellipse, rgba(20,25,50,.34) 0%, rgba(20,25,50,0) 70%); }
+  .murabito .wa { position:absolute; left:8%; right:8%; bottom:1%; height:12%; border-radius:50%; opacity:0; transition:opacity .2s;
+    border:.35cqw solid #ffd24a; box-shadow:0 0 1.2cqw rgba(255,210,74,.9), inset 0 0 .8cqw rgba(255,210,74,.6); }
+  /* 村人をむかえる：来た時のきらきら（数秒だけ） */
+  .murabito.kita::before { content:""; position:absolute; left:-25%; right:-25%; top:-20%; bottom:-5%; pointer-events:none; z-index:3;
+    background:radial-gradient(circle at 20% 30%, #fff 0 3px, transparent 4px), radial-gradient(circle at 75% 18%, #ffe27a 0 4px, transparent 5px),
+      radial-gradient(circle at 85% 60%, #fff 0 3px, transparent 4px), radial-gradient(circle at 15% 70%, #ffe27a 0 4px, transparent 5px),
+      radial-gradient(circle at 50% 8%, #fff 0 3px, transparent 4px), radial-gradient(ellipse at 50% 70%, rgba(255,236,150,.55), transparent 60%);
+    animation:kita 0.9s ease-in-out infinite alternate; }
+  @keyframes kita { from { opacity:.35; transform:scale(.95); } to { opacity:1; transform:scale(1.06) rotate(4deg); } }
+  #mukae-sumi { position:absolute; right:1%; bottom:1.2%; z-index:30; font-size:13px; color:#fff; background:rgba(30,34,52,.72); padding:4px 10px; border-radius:8px; display:none; }
+  .murabito.aite .wa { opacity:1; animation:wa 1.4s ease-in-out infinite; }
+  @keyframes wa { 0%,100%{transform:scale(1);} 50%{transform:scale(1.06);} }
+  .murabito .muki, .murabito .ugoki { position:absolute; inset:0; }
+  .murabito .ugoki { transform-origin:50% 93.75%; will-change:transform; }   /* 足元（480/512）を軸に動かす */
+  .murabito .ugoki img { position:absolute; inset:0; width:100%; height:100%; opacity:0; -webkit-user-drag:none; user-select:none; pointer-events:none; }
+  .murabito .ugoki img.deru { opacity:1; }
+  .murabito .muki { transition:filter .15s; }
+  .murabito:hover .muki, .murabito:focus-visible .muki { filter:drop-shadow(0 0 .5cqw rgba(255,255,255,.95)) drop-shadow(0 0 1cqw rgba(255,220,120,.8)); }
+  .murabito .zzz { position:absolute; left:62%; bottom:58%; font-size:2.4cqw; font-weight:900; color:#fff; opacity:0;
+    text-shadow:0 0 .4cqw #4a5a9a, 0 0 .2cqw #4a5a9a; pointer-events:none; }
+  .murabito[data-pose="neru"] .zzz { animation:zzz 2.6s ease-in-out infinite; }
+  .murabito.oku-ni img { filter:drop-shadow(0 0 .14cqw #fff) drop-shadow(0 0 .14cqw #fff) drop-shadow(0 0 .1cqw #fff) drop-shadow(0 .3cqw .35cqw rgba(20,25,50,.55)); }   /* 奥の子：白いふち取り＋足元の影（背景の絵に溶けない） */
+  .murabito.oku-ni .zzz { left:58%; bottom:36%; }
+  .murabito.oku-ni .namae { bottom:auto; top:99%; transform-origin:50% 0; }   /* 奥では名札を足元の下に下げる（体に重ねない） */
+  @keyframes zzz { 0%{opacity:0; transform:translate(0,0) scale(.6);} 30%{opacity:1;} 100%{opacity:0; transform:translate(60%,-160%) scale(1.3);} }
+  .murabito .namae { pointer-events:auto; position:absolute; left:50%; bottom:-7%; transform:translateX(-50%); white-space:nowrap; transition:background .15s, color .15s;
+    font-size:1.5cqw; font-weight:700; color:#fff; background:rgba(40,46,80,.72); padding:.15em .8em; border-radius:1em; }
+  .murabito:hover .namae, .murabito:focus-visible .namae, .murabito.aite .namae { background:#ffc54a; color:#3b2a08; }
+  .murabito:hover .namae::after, .murabito:focus-visible .namae::after { content:" に話す"; }
+  .murabito.aite .namae::after { content:""; }
+
+  /* マイクの様子・聞こえた言葉 */
+  #mic { position:absolute; left:50%; bottom:5.2cqw; transform:translateX(-50%) translateY(200%); z-index:6; display:flex; align-items:center; gap:.8cqw;
+    background:rgba(30,34,60,.88); color:#fff; font-size:1.5cqw; font-weight:700; padding:.6cqw 1.4cqw; border-radius:3cqw; white-space:nowrap;
+    transition:transform .25s, opacity .25s; pointer-events:none; opacity:0; }
+  #mura[data-mic="junbi"] #mic, #mura[data-mic="kiku"] #mic, #mura[data-mic="okuru"] #mic, #mura[data-mic="dame"] #mic, #mura[data-mic="matsu"] #mic { opacity:1; }
+  #mura[data-mic="junbi"] #mic, #mura[data-mic="kiku"] #mic, #mura[data-mic="okuru"] #mic, #mura[data-mic="dame"] #mic { transform:translateX(-50%); }
+  #mic svg { width:2.2cqw; height:2.2cqw; fill:#fff; stroke:#fff; }
+  #mura[data-mic="kiku"] #mic { background:rgba(200,50,60,.92); }
+  #mura[data-mic="kiku"] #mic svg { animation:chika 1s ease-in-out infinite; }
+  @keyframes chika { 0%,100%{opacity:.5;} 50%{opacity:1;} }
+  #mic-waku { display:none; width:8cqw; height:.7cqw; border-radius:1cqw; background:rgba(255,255,255,.3); overflow:hidden; }
+  #mura[data-mic="kiku"] #mic-waku { display:block; }
+  #mic-hakari { display:block; width:100%; height:100%; background:#fff; transform:scaleX(0); transform-origin:0 50%; }
+  #kikoeta { position:absolute; left:50%; top:1.4cqw; transform:translateX(-50%); z-index:5; max-width:38%; opacity:0; transition:opacity .3s;
+    background:rgba(255,253,246,.92); color:#3a3f55; font-size:1.5cqw; font-weight:700; padding:.5cqw 1.4cqw; border-radius:3cqw; pointer-events:none;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #kikoeta.deru { opacity:1; }
+  #mura[data-mic="matsu"] #mic { transform:translateX(-50%); background:rgba(74,82,115,.95); }
+  /* 覚えた事の札・帳面 */
+  #fuda-tachi { position:absolute; left:1.4%; top:2.4%; z-index:8; display:flex; flex-direction:column; gap:.6cqw; max-width:29%; pointer-events:none; }
+  .fuda { background:#fff8e0; color:#3b2a08; border:.25cqw solid #e0a93a; border-radius:1.2cqw; padding:.7cqw 1.2cqw; font-size:1.6cqw; font-weight:700; line-height:1.4;
+    box-shadow:0 .4cqw 0 rgba(30,34,60,.25); opacity:0; transform:translateX(-12%); transition:opacity .35s, transform .35s cubic-bezier(.2,1.4,.4,1); }
+  .fuda.deru { opacity:1; transform:none; }
+  .fuda b { display:block; font-size:1.25cqw; color:#a06a10; }
+  #choumen-btn { position:absolute; right:1.4%; top:2.4%; z-index:7; font-size:1.45cqw; padding:.5cqw 1.2cqw; border-radius:2cqw; background:rgba(255,248,224,.94); color:#3b2a08;
+    border:.2cqw solid #e0a93a; box-shadow:0 .3cqw 0 rgba(30,34,60,.25); }
+  #choumen-btn i { font-style:normal; display:inline-block; min-width:1.6em; margin-left:.4em; padding:0 .3em; border-radius:1em; background:#e0a93a; color:#fff; text-align:center; }
+  #mura[data-seiri="chuu"] #choumen-btn::before { content:"書いています… "; color:#a06a10; }
+  #choumen-btn.fueta { animation:fueta .5s ease-in-out 3; }
+  @keyframes fueta { 50% { transform:scale(1.15); } }
+  #choumen { position:absolute; right:1.4%; top:8.5%; bottom:16%; width:29%; z-index:8; display:none; flex-direction:column; background:#fffdf6; color:#2c2f44;
+    border:.28cqw solid #e0a93a; border-radius:1.4cqw; box-shadow:0 .6cqw 1.6cqw rgba(20,25,50,.4); overflow:hidden; }
+  #choumen.deru { display:flex; }
+  #choumen h2 { margin:0; padding:.8cqw 1.2cqw; font-size:1.7cqw; background:#fff0c4; display:flex; justify-content:space-between; align-items:center; }
+  #choumen h2 button { font-size:1.3cqw; padding:.3cqw 1cqw; background:#e0a93a; color:#fff; }
+  #choumen ul { list-style:none; margin:0; padding:.6cqw 1.2cqw 1cqw; overflow-y:auto; flex:1; -webkit-overflow-scrolling:touch; }
+  #choumen li { padding:.6cqw 0; border-bottom:.12cqw dashed #e3d6b0; font-size:1.5cqw; line-height:1.45; }
+  #choumen li b { display:block; font-size:1.15cqw; color:#a06a10; font-weight:700; }
+  #choumen li.atarashii { background:#fff6d6; margin:0 -.6cqw; padding:.6cqw; border-radius:.8cqw; }
+  #choumen .kara { color:#8a8fa5; font-size:1.4cqw; padding:1.2cqw 0; }
+
+  /* 9 思い出アルバム：村から開く1枚。新しい日が上・日ごとに思い出の絵・きょうの行に「新しい」 */
+  #choumen-btn { display:none !important; }                                       /* 帳面はアルバムの中へまとめた（統括12/16） */
+  #yui-to-shite { position:absolute; left:1.4%; top:2.6%; z-index:7; font-size:1.25cqw; line-height:1.45; padding:.5cqw 1.1cqw; border-radius:1cqw; background:rgba(255,248,224,.85); color:#5a4520; pointer-events:none; }   /* 初めての人に：自分がユイ（確かめ12/16） */
+  #migi-ue { position:absolute; right:1.4%; top:2.4%; z-index:7; display:flex; gap:.8cqw; align-items:center; }
+  #migi-ue #zukan-btn, #migi-ue #arubamu-btn { position:static; }
+  #zukan-btn { position:absolute; right:16.5%; top:2.4%; z-index:7; font-size:1.45cqw; padding:.5cqw 1.2cqw; border-radius:2cqw; background:rgba(255,248,224,.94); color:#3b2a08; text-decoration:none; font-weight:700;
+    border:.2cqw solid #2f9e5b; box-shadow:0 .3cqw 0 rgba(30,34,60,.25); }
+  #arubamu-btn i { font-style:normal; display:inline-block; min-width:1.6em; margin-left:.4em; padding:0 .3em; border-radius:1em; background:#e0533f; color:#fff; text-align:center; }
+  #arubamu-btn i:empty { display:none; }
+  #mura[data-seiri="chuu"] #arubamu-btn::before { content:"整理しています… "; color:#a06a10; }
+  #arubamu-btn.fueta { animation:fueta .5s ease-in-out 3; }
+  #arubamu .kyou { margin:0 0 .6cqw; padding:1cqw 1.4cqw; background:#fff3cf; border:.2cqw dashed #d8a73a; border-radius:1cqw; }
+  #arubamu .kyou h3 { margin:0 0 .4cqw; font-size:1.6cqw; color:#8b5a2b; }
+  #arubamu .kyou h3 small { font-size:1.15cqw; color:#a08562; font-weight:400; margin-left:.8cqw; }
+  #arubamu .kyou li { font-size:1.5cqw; line-height:1.5; list-style:none; }
+  #arubamu .kyou ul { margin:0; padding:0; }
+  #arubamu-btn { position:absolute; right:1.4%; top:2.4%; z-index:7; font-size:1.45cqw; padding:.5cqw 1.2cqw; border-radius:2cqw; background:rgba(255,248,224,.94); color:#3b2a08;
+    border:.2cqw solid #c7533f; box-shadow:0 .3cqw 0 rgba(30,34,60,.25); }
+  #arubamu { position:absolute; left:7%; right:7%; top:6%; bottom:13%; z-index:9; display:none; flex-direction:column; background:#fbf3df; color:#2c2f44;
+    border:.35cqw solid #8b5a2b; border-radius:1.2cqw; box-shadow:0 .8cqw 2.4cqw rgba(10,15,40,.55); overflow:hidden; transform-origin:85% 0; }
+  #arubamu.deru { display:flex; animation:hiraku .35s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes hiraku { from { transform:scale(.3); opacity:0; } }
+  #arubamu h2 { margin:0; padding:1cqw 1.6cqw; font-size:2.1cqw; background:#8b5a2b; color:#fff8e6; display:flex; align-items:center; gap:1.4cqw; }
+  #arubamu h2 .kazu { font-size:1.5cqw; background:#fff8e6; color:#8b5a2b; border-radius:2cqw; padding:.2cqw 1cqw; }
+  #arubamu h2 .kazu b { font-size:1.9cqw; }
+  #arubamu h2 .shin { font-size:1.4cqw; background:#e0533f; color:#fff; border-radius:2cqw; padding:.2cqw 1cqw; }
+  #arubamu h2 button { margin-left:auto; font-size:1.4cqw; padding:.3cqw 1.2cqw; background:#fff8e6; color:#8b5a2b; }
+  #arubamu-naka { overflow-y:auto; flex:1; padding:1cqw 1.8cqw 1.6cqw; -webkit-overflow-scrolling:touch; }
+  #arubamu .hi { display:flex; gap:1.6cqw; padding:1.1cqw 0; border-bottom:.15cqw dashed #d8c49a; }
+  #arubamu .hi > b { flex:none; width:9cqw; font-size:1.7cqw; color:#8b5a2b; }
+  #arubamu .hi ul { list-style:none; margin:0; padding:0; flex:1; }
+  #arubamu .hi li { font-size:1.6cqw; line-height:1.5; padding:.15cqw 0; }
+  #arubamu .hi li i { font-style:normal; font-size:1.15cqw; color:#fff; background:#a08562; border-radius:1cqw; padding:0 .6cqw; margin-right:.6cqw; vertical-align:.15cqw; }
+  #arubamu .hi li.atarashii::after { content:"新しい"; font-size:1.1cqw; color:#fff; background:#e0533f; border-radius:1cqw; padding:0 .6cqw; margin-left:.6cqw; vertical-align:.15cqw; }
+  #arubamu .hi img { flex:none; width:16cqw; aspect-ratio:4/3; object-fit:cover; background:#fff; padding:.4cqw .4cqw 1.4cqw; box-shadow:0 .3cqw .8cqw rgba(0,0,0,.3); transform:rotate(-2deg); align-self:flex-start; }
+  #arubamu .kara { color:#8a8fa5; font-size:1.6cqw; padding:2cqw 0; }
+
+  /* 吹き出し */
+  .fukidashi { position:absolute; left:0; top:0; width:max-content; max-width:34cqw; min-width:6cqw; z-index:4;
+    transform:scale(.6); transform-origin:50% 100%; opacity:0; transition:opacity .2s, transform .25s cubic-bezier(.2,1.6,.4,1);
+    background:#fffdf6; color:#2c2f44; border:.28cqw solid var(--sen); border-radius:1.6cqw; padding:.8cqw 1.3cqw;
+    font-size:1.95cqw; font-weight:700; line-height:1.45; text-align:left; box-shadow:0 .4cqw 0 rgba(30,34,60,.25); pointer-events:none; }
+  .fukidashi.deru { opacity:1; transform:scale(1); }
+  /* 吹き出しが2つ以上出ている時は、左上に持ち主の名前（誰が言ったか迷わない・統括12/16） */
+  .fukidashi.dare::before { content:attr(data-namae); position:absolute; left:1cqw; top:-1.25cqw; padding:.05cqw .8cqw; border-radius:1cqw;
+    font-size:1.2cqw; line-height:1.6; font-weight:700; color:#fff; background:var(--iro, #4a4f6a); white-space:nowrap; box-shadow:0 .15cqw 0 rgba(30,34,60,.25); }
+  #fukidashi-ao { --iro:#5b6fa8; } #fukidashi-tiger { --iro:#d9701f; } #fukidashi-zebra { --iro:#3c3f4f; }
+  .fukidashi i { font-style:normal; opacity:0; }
+  .fukidashi .ten { display:inline-block; width:.75cqw; height:.75cqw; margin:.5cqw .28cqw; border-radius:50%; background:#6a7090; animation:ten 1.1s ease-in-out infinite; }   /* 考え中の点 */
+  .fukidashi .ten:nth-child(2) { animation-delay:.18s; } .fukidashi .ten:nth-child(3) { animation-delay:.36s; }
+  @keyframes ten { 0%,60%,100%{transform:translateY(0); opacity:.45;} 30%{transform:translateY(-.5cqw); opacity:1;} }                 /* まだ出していない字（場所だけ先に取る） */
+  /* しっぽ：ふつうは下（頭の上に出す時）。横に出す時は村人の側 */
+  .fukidashi::after { content:""; position:absolute; left:var(--ya,50%); top:100%; margin-left:-.9cqw;
+    border:.9cqw solid transparent; border-top-color:var(--sen); border-bottom:0; }
+  .fukidashi.yoko-migi::after { left:auto; right:100%; top:var(--ya,50%); margin:-.9cqw 0 0 0; border:.9cqw solid transparent; border-right-color:var(--sen); border-left:0; }
+  .fukidashi.yoko-hidari::after { left:100%; top:var(--ya,50%); margin:-.9cqw 0 0 0; border:.9cqw solid transparent; border-left-color:var(--sen); border-right:0; }
+
+  /* 話す所：村の絵の中の下。木の札のような形（絵柄に合わせる） */
+  button { font:inherit; font-weight:700; border:0; border-radius:18px; cursor:pointer; }
+  #ran { position:absolute; left:50%; bottom:.35cqw; transform:translateX(-50%); z-index:9; display:flex; align-items:center; gap:.6cqw;
+    width:40cqw; padding:.25cqw .4cqw; border-radius:3cqw; background:rgba(122,84,48,.9); border:.22cqw solid #e9c98d; box-shadow:0 .35cqw 0 rgba(40,25,10,.35); }
+  #mic-btn { flex:none; display:flex; align-items:center; gap:.4cqw; font-size:1.2cqw; padding:.3cqw 1cqw; border-radius:2cqw; background:#e2574c; color:#fff; box-shadow:0 .25cqw 0 #a8372e; }
+  #mic-btn svg { width:1.5cqw; height:1.5cqw; fill:#fff; stroke:#fff; }
+  #mura[data-mic="kiku"] #mic-btn { background:#b8312a; }
+  #kotoba { flex:1; min-width:0; font:inherit; font-size:1.2cqw; padding:.3cqw 1cqw; border-radius:2cqw; border:.15cqw solid #e9c98d;
+    background:#fffdf6; color:#23263a; outline:none; -webkit-appearance:none; }
+  #kotoba:focus { border-color:#ffc54a; }
+  #hanasu-btn { flex:none; font-size:1.15cqw; padding:.3cqw 1cqw; border-radius:2cqw; background:#fff0c4; color:#5a3a10; white-space:nowrap; }
+  /* 作る側の説明は「？」の中へ */
+  #hatena-btn { position:absolute; right:1.4%; bottom:1.2cqw; z-index:9; width:2.8cqw; height:2.8cqw; border-radius:50%; font-size:1.5cqw; background:rgba(255,248,224,.94); color:#5a3a10; border:.2cqw solid #e0a93a; }
+  #hatena { position:absolute; right:1.4%; bottom:4.8cqw; z-index:10; width:30cqw; display:none; background:#fffdf6; color:#2c2f44; border:.22cqw solid #e0a93a; border-radius:1.2cqw;
+    padding:1cqw 1.3cqw; font-size:1.25cqw; line-height:1.6; box-shadow:0 .5cqw 1.4cqw rgba(20,25,50,.35); }
+  #hatena.deru { display:block; }
+  #hatena p { margin:0 0 .5cqw; }
+  #yui-to-shite { transition:opacity .3s; }
+  #mura:has(#fuda-tachi .fuda) #yui-to-shite { opacity:0; }   /* 「覚えた事」の札が出ている間は、案内を下げる（札が隠れていた・12/17） */
+  #yui-to-shite small { display:block; font-size:1.05cqw; color:#8a6a30; }
+  #hatena .tane { margin:.7cqw 0 0; padding-top:.6cqw; border-top:.12cqw dashed #e0a93a; }
+  #hatena .tane ul { margin:.2cqw 0 .4cqw; padding-left:1.3cqw; }   /* 話の種＝8784で送って思い出と合った物だけ（12/16） */
+  #chuui { position:absolute; left:1%; bottom:5.6cqw; z-index:9; display:none; background:rgba(20,24,40,.75); padding:.2cqw .8cqw; border-radius:.6cqw; }
+  /* 始まりの1枚 */
+    background:radial-gradient(ellipse at 50% 45%, rgba(255,250,235,.55), rgba(20,26,50,.55)); text-align:center; }
+</style>
+</head>
+<body>
+<div id="waku">
+  <img id="haikei" src="絵/fukei_hare_a.jpg" alt="">
+  <div id="mura" data-fukei="hare" data-ooji="0" data-pose="tatsu" data-joutai="aruku" data-kimono="" data-akari="" data-ichiran="0" data-ayamari="0" data-fuki-mita="0" data-kasanari="0" data-aite="" data-mic="" data-mic-wake="" data-kikoeta="" data-demukae="" data-oboeta="0" data-atarashii="0" data-henji-kazu="0" data-kotowari="0" data-matta-saidai="0">
+    <div id="yami"></div>
+    <img class="fukei mae" id="fukei-a" src="絵/fukei_hare_a.jpg" alt="">
+    <img class="fukei" id="fukei-b" src="絵/fukei_xmas_a.jpg" alt="">
+    <div id="akari"></div>
+    <div id="murabito-tachi"><div id="erabu" role="group" aria-label="どうする？"><button class="nade" type="button">♥ なでる</button><button class="hanasu" type="button">🎤 話す</button></div></div>
+    <canvas id="yuki"></canvas>
+    <div id="fukidashi-tachi"></div>
+    <div id="mic" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" fill="none" stroke-width="2" stroke-linecap="round"/></svg><span id="mic-ji"></span><span id="mic-waku"><span id="mic-hakari"></span></span></div>
+    <div id="kikoeta"></div>
+    <div id="tebiki" role="note"><b>名前</b>を呼んでみよう（🎤話す・字でもOK）<br>村人を<b>押す</b>と、なでたり話したりできるよ</div>
+    <div id="ran">
+      <button id="mic-btn" type="button" aria-label="話す"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>話す</button>
+      <input id="kotoba" type="text" autocomplete="off" placeholder="アオちゃんに話す…">
+      <button id="hanasu-btn" type="button">送る</button>
+    </div>
+    <button id="hatena-btn" type="button" aria-controls="hatena" aria-expanded="false" title="つかい方">？</button>
+    <div id="hatena" role="dialog" aria-label="つかい方">
+      <p><b>話す</b>：下の「話す」を押して声で、または字で話しかけます。「クリスマス」などの言葉で村が変わります。</p>
+      <p><b>呼ぶ</b>：名前を呼ぶと寄って来ます。「みんな、…」と話すと3頭が答えます。</p>
+      <p><b>なでる</b>：村人を押して「なでる」、または押したままこすります。</p>
+      <p><b>アルバム</b>：右上。話した事と、村人が覚えた思い出が見られます。</p>
+      <p><b>図鑑</b>：右上。村人のカードが見られます。カードの「村へ行く」で戻れます。</p>
+      <div class="tane"><b>ユイの思い出から、話してみよう</b>
+        <ul><li>アオちゃん、私の好きなおやつ覚えてる？</li><li>アオちゃん、私の誕生日っていつだっけ？</li><li>アオちゃん、去年のクリスマスに私どこに行ったっけ？</li><li>ゼブラ、ゆず茶を飲んだ時のこと覚えてる？</li><li>タイガー、レン君の部活って何だっけ？</li></ul>
+        <b>村が変わる言葉</b>：クリスマス・誕生日・お花見・夏祭り</div>
+    </div>
+    <div id="chuui"></div>
+    <div id="mukae-sumi"></div>
+    <div id="fuda-tachi" aria-live="polite"></div>
+    <div id="yui-to-shite">この村は、中学生のユイの箱庭です。<br>今日は、ユイになって村に入ってください。<small>話の種は、右下の「？」に</small></div>
+    <div id="migi-ue"><a id="zukan-btn" href="図鑑.html">どうぶつ図鑑</a><button id="arubamu-btn" type="button" aria-controls="arubamu">思い出アルバム<i id="arubamu-mada"></i></button></div>
+    <div id="arubamu" role="dialog" aria-label="思い出アルバム"><h2><span>思い出アルバム</span><span class="kazu">思い出 <b id="arubamu-kazu">0</b> こ</span><span class="shin" id="arubamu-shin" hidden></span><button id="arubamu-tojiru" type="button">とじる</button></h2><div id="arubamu-naka"></div></div>
+    <button id="choumen-btn" type="button" aria-controls="choumen" aria-expanded="false">村人の帳面<i id="choumen-kazu">0</i></button>
+    <div id="choumen" role="dialog" aria-label="村人が覚えた事">
+      <h2><span>村人が覚えた事</span><button id="choumen-tojiru" type="button">とじる</button></h2>
+      <ul id="choumen-narabi"></ul>
+    </div>
+    <div id="ooji"></div>
+    <div id="shiki" aria-hidden="true"><span class="toshi"></span><span class="kotoba"></span></div>
+    <div id="omoide"><img alt=""><div></div></div>
+  </div>
+
+</div>
+
+<script src="絵/一覧.js" onerror="void 0"></script>
+<script>
+(function () {
+  "use strict";
+  var mura = document.getElementById("mura");
+  var ayamari = 0;
+  window.addEventListener("error", function (e) {
+    if (e.target && e.target.tagName) return;                       // 絵や一覧の読み込みの失敗は下で自分で受ける
+    ayamari++; mura.dataset.ayamari = String(ayamari);
+  });
+  window.addEventListener("unhandledrejection", function () { ayamari++; mura.dataset.ayamari = String(ayamari); });
+
+  // ---- 決めた値（メモ.md と同じ） ----
+  var HAJI_HIDARI = 0.12, HAJI_MIGI = 0.88;   // 歩く幅（舞台の幅に対する、アオちゃんの真ん中の位置）
+  var HAYASA = 0.075;                          // 1秒に舞台の幅の何倍すすむか
+  var KOMA_MS = 150;                           // 歩く4コマの切り替え
+  var POSES = ["tatsu", "shippo", "aruku1", "aruku2", "aruku3", "aruku4", "suwaru", "hanasu", "kashige",
+               "yorokobu", "haneru", "nobi", "kezukuroi", "neru", "furimuku", "aruku_oku", "aruku_temae"];
+  var POSE_HOKA = { ao: ["akubi"] };            // その子だけの絵（アオちゃんのあくび＝座るの口と目だけ変えた絵）
+  var MATE_HOKA = { ao: [["akubi", 3, 1.9, 2.4]] };   // その子だけのしぐさ（あくびは多め）
+  var SHIGUSA = {                              // 決まった一言（道具/しぐさの一言.json を読めたら入れ替える。読めない開き方の時に使う）
+    ao: { naderu: ["…まあ、悪くないでしょ"], yobu: ["…呼んだでしょ、ユイ"], okosu: ["…ん。起きてたでしょ"] },
+    tiger: { naderu: ["わあ、うれしいな。ありがとね"], yobu: ["はーい、ユイ。いま行くよ"], okosu: ["ふあぁ…ユイ？おはよ"] },
+    zebra: { naderu: ["べ、別にうれしくないだろ"], yobu: ["呼んだだろ？しかたないな"], okosu: ["…寝てないだろ。目をつぶってただけだ"] } };
+  var MURA = window.MURA = {};
+  var SAKUHIN = "Town of Zoo";                 // 作品の名前（窓の題。始まりの映像の題名は はじまり.html の DAIMEI）
+  document.title = SAKUHIN; 
+  // 窓の余りに敷く、ぼかした絵（いまの風景と同じ絵）
+  var haikei = document.getElementById("haikei");
+  setInterval(function () { var f = document.querySelector(".fukei.mae"); if (f && haikei.getAttribute("src") !== f.getAttribute("src")) haikei.src = f.getAttribute("src"); }, 400);
+  // 「？」：つかい方
+  (function () {
+    var b = document.getElementById("hatena-btn"), h = document.getElementById("hatena");
+    b.addEventListener("click", function (e) { e.stopPropagation(); var d = !h.classList.contains("deru"); h.classList.toggle("deru", d); b.setAttribute("aria-expanded", String(d)); });
+    document.addEventListener("click", function (e) { if (!h.contains(e.target) && e.target !== b) { h.classList.remove("deru"); b.setAttribute("aria-expanded", "false"); } });
+  })();
+  function seed(s) { return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+  // ================= 風景の一覧（キーワード → 絵・降る物・大きな字・着る物） =================
+  // 初めから入っている2枚。ほかは 絵/一覧.js（道具が書く）から足される。
+  var FUKEI = {
+    hare: { e: "絵/fukei_hare_a.jpg", shurui: "fukei", kotoba: [] },
+    xmas: { e: "絵/fukei_xmas_a.jpg", shurui: "fukei", keyword: "クリスマス", kotoba: ["クリスマス"],
+            ji: "2026 メリークリスマス", furu: "yuki", akari: "xmas", kimono: "mafura" }
+  };
+  function ichiranWoIreru() {
+    var m = window.MURA_ICHIRAN, n = 0;
+    if (!m || !m.fukei) return;
+    Object.keys(m.fukei).forEach(function (id) { if (id !== "hare") { FUKEI[id] = m.fukei[id]; n++; } });
+    mura.dataset.ichiran = String(n);
+  }
+  function ichiranWoYomu() {                      // 絵が増えたら勝手に拾う（人の手は要らない）
+    var s = document.createElement("script");
+    s.src = "絵/一覧.js?t=" + Date.now();
+    s.onload = function () { ichiranWoIreru(); s.remove(); };
+    s.onerror = function () { s.remove(); };
+    document.head.appendChild(s);
+  }
+  MURA.ichiranWoYomu = ichiranWoYomu;
+
+  // ================= 灯り（クリスマスの絵の、街灯・星・電飾の位置） =================
+  (function akari() {
+    var a = document.getElementById("akari"), r = seed(7), h = "";
+    function hi(x, y, d, okure) { h += '<i style="left:' + x + '%;top:' + y + '%;width:' + d + 'cqw;height:' + d + 'cqw;animation-delay:-' + okure.toFixed(2) + 's"></i>'; }
+    [[9.3, 54], [29, 54.6], [42.5, 55.6], [59, 55.6], [77.3, 54.6], [92.6, 54]].forEach(function (l, i) { hi(l[0], l[1], 7.5, i * 0.5); });
+    hi(49.9, 39, 9, 0.3);
+    function himo(x0, y0, x1, y1, n, sag) { for (var i = 0; i <= n; i++) { var t = i / n; hi(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + Math.sin(Math.PI * t) * sag, 1.5, r() * 2.6); } }
+    himo(21, 50, 49.5, 42, 16, 3.5); himo(50.5, 42, 83, 48.5, 18, 3.5);
+    for (var i = 0; i < 22; i++) { var t = r(); hi(49.9 + (r() - 0.5) * 11 * t, 43 + t * 25, 1.7, r() * 2.6); }
+    a.innerHTML = h;
+  })();
+
+  // ================= 大きな字 =================
+  function oojiWoKaku(ji) {
+    var e = document.getElementById("ooji"), i = 0;
+    function narabe(s) { return s.split("").map(function (c) { return '<b style="animation-delay:' + (i++ * 0.07).toFixed(2) + 's,' + (1.2 + i * 0.12).toFixed(2) + 's">' + (c === " " ? "&nbsp;" : c.replace(/[<>&]/g, "")) + '</b>'; }).join(""); }
+    var m = /^(\d{2,4})\s+(.+)$/.exec(ji || "");
+    e.setAttribute("aria-label", ji || "");
+    e.innerHTML = !ji ? "" : m ? '<span class="toshi">' + narabe(m[1]) + '</span><span class="kotoba">' + narabe(m[2]) + '</span>'
+                               : '<span class="kotoba" style="font-size:' + Math.min(8, 76 / Math.max(6, ji.length)).toFixed(1) + 'cqw;margin-top:3cqw">' + narabe(ji) + '</span>';
+  }
+
+  // ================= 降る物（雪・花びら・紙ふぶき） =================
+  var furu = "";
+  (function furuMono() {
+    var c = document.getElementById("yuki"), g = c.getContext("2d"), r = seed(99), tsubu = [], mae = 0, koi = 0;
+    var IRO = ["#ff6b6b", "#ffd24a", "#58b7ff", "#9ce07a", "#ff8ad0", "#ffffff"];
+    for (var i = 0; i < 170; i++) tsubu.push({ x: r(), y: r(), o: 0.6 + r() * 2.6, v: 0.03 + r() * 0.06, yure: r() * 6.28, h: 0.4 + r() * 0.9, iro: IRO[i % 6], mawari: r() * 6.28 });
+    var ima = "";
+    function kaku(t) {
+      requestAnimationFrame(kaku);
+      var dt = Math.min(0.05, (t - mae) / 1000 || 0); mae = t;
+      if (furu) ima = furu;
+      koi += ((furu ? 1 : 0) - koi) * Math.min(1, dt * 3);             // ふわっと出て、ふわっと消える
+      var w = c.clientWidth, hh = c.clientHeight, d = window.devicePixelRatio || 1;
+      if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(hh * d); }
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, hh);
+      if (koi < 0.01 || !ima) return;
+      var k = w / 1376;
+      for (var i = 0; i < tsubu.length; i++) {
+        var s = tsubu[i]; s.y += s.v * dt * (0.6 + s.o / 3) * (ima === "yuki" ? 1 : 1.5); s.yure += dt * s.h; s.mawari += dt * (1 + s.h * 2);
+        if (s.y > 1.02) { s.y = -0.02; s.x = Math.random(); }
+        var px = (s.x + Math.sin(s.yure) * (ima === "yuki" ? 0.012 : 0.03)) * w, py = s.y * hh;
+        if (ima === "yuki") {
+          g.globalAlpha = (0.45 + s.o / 6) * koi; g.fillStyle = "#fff";
+          g.beginPath(); g.arc(px, py, s.o * k * 1.5, 0, 6.283); g.fill();
+        } else if (i % 2 === 0) {
+          g.save(); g.translate(px, py); g.rotate(s.mawari); g.globalAlpha = 0.9 * koi;
+          if (ima === "hanabira") { g.fillStyle = i % 3 ? "#ffc4dc" : "#ffe3ee"; g.beginPath(); g.ellipse(0, 0, (3 + s.o * 2) * k * 1.4, (1.6 + s.o) * k * 1.4 * Math.abs(Math.cos(s.mawari * 0.7) * 0.7 + 0.3), 0, 0, 6.283); g.fill(); }
+          else { g.fillStyle = s.iro; var ww = (4 + s.o * 2.2) * k * 1.4; g.fillRect(-ww / 2, -ww / 4 * Math.abs(Math.cos(s.mawari)), ww, ww / 2 * Math.abs(Math.cos(s.mawari)) + 1); }
+          g.restore();
+        }
+      }
+      g.globalAlpha = 1;
+    }
+    requestAnimationFrame(kaku);
+  })();
+
+  // ================= 村人（何頭でも同じ作り） =================
+  // 足し方：下の表に1行足し、絵/名前_ポーズ.png を置く（無いポーズは「立つ」で出る）。道具/箱を測る.py を流す。
+  var MURABITO_NO_HYOU = [
+    // ookisa＝アオちゃんを1とした枠の大きさ／haba＝歩く場所（舞台の幅に対する位置。3頭が重なって立たないよう分ける）
+    { id: "ao",    namae: "アオちゃん", x: 0.16, oku: 0, ookisa: 1,    haba: [0.07, 0.24] },
+    { id: "tiger", namae: "タイガー",   x: 0.50, oku: 0, ookisa: 1.3,  haba: [0.44, 0.56] },
+    { id: "zebra", namae: "ゼブラ",     x: 0.83, oku: 0, ookisa: 1.42, haba: [0.78, 0.88] }
+  ];
+  var HAKO = {"ao":{"akubi":[46,98,466,480],"aruku1":[42,60,470,480],"aruku2":[43,50,466,480],"aruku3":[38,50,472,480],"aruku4":[38,50,467,480],"aruku_oku":[170,73,343,480],"aruku_temae":[152,68,361,480],"furimuku":[42,41,469,480],"hanasu":[47,52,465,480],"haneru":[18,56,494,480],"kashige":[130,40,382,480],"kezukuroi":[68,48,444,480],"neru":[44,175,467,480],"nobi":[42,10,470,480],"shippo":[11,76,501,480],"suwaru":[51,78,461,480],"tatsu":[48,50,464,480],"yorokobu":[109,32,403,480]},"tiger":{"aruku1":[8,51,504,480],"aruku2":[11,44,509,480],"aruku3":[10,52,504,480],"aruku4":[13,49,505,480],"aruku_oku":[144,58,368,480],"aruku_temae":[138,86,374,480],"furimuku":[23,86,489,480],"hanasu":[47,90,465,480],"haneru":[24,123,488,480],"kashige":[74,68,438,480],"kezukuroi":[68,70,444,480],"neru":[21,216,491,480],"nobi":[42,34,469,480],"shippo":[12,96,500,480],"suwaru":[47,90,465,480],"tatsu":[43,50,469,480],"yorokobu":[86,40,425,480]},"zebra":{"aruku1":[34,61,479,480],"aruku2":[50,55,480,480],"aruku3":[41,44,484,480],"aruku4":[41,41,484,480],"aruku_oku":[146,32,365,480],"aruku_temae":[164,32,348,480],"furimuku":[51,41,461,480],"hanasu":[47,53,465,480],"haneru":[10,82,502,480],"kashige":[128,31,384,480],"kezukuroi":[55,47,457,480],"neru":[8,217,504,480],"nobi":[36,108,477,480],"shippo":[46,49,466,480],"suwaru":[47,53,465,480],"tatsu":[37,50,476,480],"yorokobu":[111,8,401,480]}};   // ←道具/箱を測る.py が書く行（手で直さない）
+  var MURABITO = [], butai = document.getElementById("murabito-tachi"), fukiTachi = document.getElementById("fukidashi-tachi");
+  MURA.murabito = MURABITO; MURA.aite = null;
+  function omote() { return MURA.aite || MURABITO[0]; }
+  // 字の欄・話すボタンの相手＝人が選んだ村人（押した・名前で呼んだ・話しかけた子）。村人が自分から話しても替わらない（確かめ12/16）
+  var erandaAite = null;
+  function kotobaNoAite() { return erandaAite || omote(); }
+  function erabareta(m) { erandaAite = m; mura.dataset.eranda = m ? m.id : ""; if (ran) ran.placeholder = kotobaNoAite().namae + "に話す…"; }              // #mura の印（data-pose など）に映す村人
+  function utsusu(m) { if (m === omote()) { mura.dataset.pose = m.poseIma; mura.dataset.joutai = m.joutai; } }
+
+  function murabitoWoTsukuru(c) {
+    var m = { id: c.id, namae: c.namae, x: c.x, muki: 1, saki: 0.7, joutai: "aruku", ugoki: "tatsu", made: 0, hajime: 0, nokori: 0,
+              poseIma: "tatsu", kimono: "", ty: 0, ookisa: c.ookisa || 1, michi: null, y: 0.88, s: 1, ban: 0, hanashichuu: false, utsuT: 0, e: {}, haba: c.haba || [HAJI_HIDARI, HAJI_MIGI] };
+    var el = m.el = document.createElement("div");
+    el.className = "murabito"; el.id = c.id; el.setAttribute("role", "button"); el.tabIndex = 0;
+    el.setAttribute("aria-label", c.namae + "に話しかける（押して、声で話す）");
+    el.style.bottom = (10.1 - (c.oku || 0) * 1.6) + "%"; el.style.zIndex = String(2 + (c.oku || 0));
+    el.style.height = (31 * (c.ookisa || 1)).toFixed(1) + "%";
+    el.innerHTML = '<div class="wa"></div><div class="kage"></div><div class="muki"><div class="ugoki"></div></div><div class="zzz">Zzz</div><div class="namae"></div><div class="atari"></div>';
+    el.querySelector(".namae").textContent = c.namae;
+    m.elAtari = el.querySelector(".atari"); m.elMuki = el.querySelector(".muki"); m.elUgoki = el.querySelector(".ugoki"); m.elKage = el.querySelector(".kage");
+    m.fuki = document.createElement("div"); m.fuki.className = "fukidashi"; m.fuki.id = "fukidashi-" + c.id; m.fuki.setAttribute("role", "status"); m.fuki.setAttribute("aria-live", "polite");
+    butai.appendChild(el); fukiTachi.appendChild(m.fuki);
+    function eWoTsukuru(p, k) {
+      var im = document.createElement("img"); im.alt = ""; im.draggable = false; im.dataset.p = p; im.dataset.k = k;
+      im.src = "絵/" + c.id + "_" + p + (k ? "__" + k : "") + ".png"; m.elUgoki.appendChild(im);
+      (m.e[k] = m.e[k] || {})[p] = im;
+    }
+    m.poses = POSES.concat(POSE_HOKA[c.id] || []);
+    m.poses.forEach(function (p) { eWoTsukuru(p, ""); });
+    m.eWoTsukuru = eWoTsukuru;
+    nadeWoKiku(m);
+    el.addEventListener("click", function () { if (m.nadetaAto && performance.now() - m.nadetaAto < 600) return; erabu(m); });   // 押す＝振り向いて「なでる」「話す」（マイクは「話す」の時だけ）
+    // 奥にいる間の押せる所：手前の子の後ろに描かれていても押せるよう、体の箱だけ透明な札を前に重ねる
+    var ok = m.elOku = document.createElement("div"); ok.className = "oku-atari"; ok.dataset.mura = c.id; butai.appendChild(ok);
+    nadeWoKiku(m, ok);
+    ok.addEventListener("click", function () { if (m.nadetaAto && performance.now() - m.nadetaAto < 600) return; erabu(m); });   // なでた後の指を離した押しは、話しかけにしない
+    el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); osu(m); } });
+    MURABITO.push(m); dasu(m);
+    return m;
+  }
+  function aruE(im) { return im && !(im.complete && !im.naturalWidth); }
+  function dasu(m) {                                 // いま出す絵：着る物つき → 着ない絵 → 立つ（無い絵でも止まらない）
+    var p = m.poseIma, k = m.kimono, im = m.e[k] && m.e[k][p];
+    if (!aruE(im)) im = m.e[""][p];
+    if (!aruE(im)) im = m.e[""].tatsu;
+    Array.prototype.forEach.call(m.elUgoki.querySelectorAll("img.deru"), function (o) { if (o !== im) o.classList.remove("deru"); });
+    im.classList.add("deru");
+    m.el.dataset.pose = p; utsusu(m);
+  }
+  function pose(m, p) { if (m.poseIma === p) return; m.poseIma = p; dasu(m); }
+  function setJ(m, j) { m.joutai = j; m.el.dataset.joutai = j; utsusu(m); }
+  function kiseru(k) {                               // 風景ごとの着る物。絵は 絵/名前_ポーズ__着る物.png
+    k = k || ""; mura.dataset.kimono = k;
+    MURABITO.forEach(function (m) {
+      if (k && !m.e[k]) m.poses.forEach(function (p) { m.eWoTsukuru(p, k); });
+      if (m.kimono !== k) { m.kimono = k; dasu(m); }
+    });
+  }
+
+  // ================= 風景の切り替え =================
+  var fa = document.getElementById("fukei-a"), fb = document.getElementById("fukei-b"), mae = fa;
+  function fukei(id, sugu) {                         // sugu＝演出なしで、すぐその風景（開いた時の合図など）
+    var f = FUKEI[id]; if (!f || f.shurui === "omoide") return false;
+    var kawatta = mura.dataset.fukei !== id;
+    document.getElementById("ooji").classList.remove("shiki-ato");
+    if (kawatta && !sugu && shikiNoToshi(f.ji)) {                                     // クリスマスなど年の字が出る風景：じんわり消えて、2026 が出てから灯る
+      MURABITO.forEach(function (q) { if (q.michi && !q.michi.kaeri) kaeru(q); });
+      mura.dataset.fukei = id; shikiWoHajimeru(f, mae === fa ? fb : fa, shikiIwai); shikiIwai = null;
+      return kawatta;
+    }
+    if (shiki.owari) { shiki.T.forEach(clearTimeout); shiki.T = []; shiki.owari = 0; delete mura.dataset.shiki; document.getElementById("shiki").className = ""; }
+    if (kawatta) {
+      var tsugi = mae === fa ? fb : fa;
+      if (tsugi.getAttribute("src") !== f.e) tsugi.src = f.e;
+      tsugi.classList.add("mae"); mae.classList.remove("mae"); mae = tsugi;
+      MURABITO.forEach(function (q) { if (q.michi && !q.michi.kaeri) kaeru(q); });   // 道は風景ごとに違う：奥にいる子は来た道で戻る
+    }
+    mura.dataset.fukei = id;
+    furu = f.furu || ""; mura.dataset.akari = f.akari || "";
+    kiseru(f.kimono);
+    if (f.ji) { if (kawatta || mura.dataset.ooji !== "1") { oojiWoKaku(f.ji); mura.dataset.ooji = "0"; void mura.offsetWidth; mura.dataset.ooji = "1"; } }
+    else mura.dataset.ooji = "0";
+    return kawatta;
+  }
+  MURA.fukei = fukei;
+  var shikiIwai = null;                              // 演出の途中（字が上へ収まる時）に一緒に喜ぶ
+  // ================= 年の字が出る風景（クリスマス）の切り替え：背景だけがじんわり消えて3頭が残る → 雪と大きな 2026 → 風景が灯るように現れる =================
+  //  作者12/16 17:30〜31。2026 は はじまり.html と同じ字・同じ金色。返事の吹き出しは、字が上へ収まった後に出す（大きい字と重ねない）。
+  var SHIKI_MS = { toshi: 1900, arawasu: 3400, kotoba: 4600, osamaru: 5800, owari: 6700 }, shiki = { owari: 0, T: [] };
+  function shikiNoToshi(ji) { var k = /^(\d{4})\s+(.+)$/.exec(ji || ""); return k && !tameshiNoShikiNashi ? k : null; }
+  function shikiWoHajimeru(f, tsugi, iwaiAto) {
+    var k = shikiNoToshi(f.ji), now = performance.now(), sh = document.getElementById("shiki");
+    shiki.T.forEach(clearTimeout); shiki.T = []; shiki.owari = now + SHIKI_MS.owari;
+    function ato(ms, fn) { shiki.T.push(setTimeout(fn, ms)); }
+    mura.dataset.ooji = "0"; furu = ""; mura.dataset.akari = "";
+    sh.querySelector(".toshi").textContent = k[1]; sh.querySelector(".kotoba").textContent = k[2];
+    sh.className = ""; mura.dataset.shiki = "kieru"; mura.dataset.shikiKai = String((+mura.dataset.shikiKai || 0) + 1);
+    fa.classList.remove("mae"); fb.classList.remove("mae");                          // 1. 背景だけ、じんわり消える（3頭は残る）
+    ato(SHIKI_MS.toshi, function () { mura.dataset.shiki = "toshi"; furu = f.furu || ""; sh.classList.add("toshi"); });      // 2. 雪と、大きな 2026
+    ato(SHIKI_MS.arawasu, function () {                                                // 3. 2026 の後ろから風景が灯るように
+      mura.dataset.shiki = "arawasu"; kiseru(f.kimono);
+      if (tsugi.getAttribute("src") !== f.e) tsugi.src = f.e;
+      tsugi.classList.add("mae"); mae = tsugi; mura.dataset.akari = f.akari || "";
+    });
+    ato(SHIKI_MS.kotoba, function () { sh.classList.add("kotoba"); });                 // メリークリスマス
+    ato(SHIKI_MS.osamaru, function () { sh.classList.add("osamaru"); if (iwaiAto) iwaiAto(); });   // 2つ一緒に上へ・3頭が喜ぶ
+    ato(SHIKI_MS.owari, function () {                                                  // 普段の大きな字へ入れ替える（同じ場所・同じ字）
+      oojiWoKaku(f.ji); document.getElementById("ooji").classList.add("shiki-ato"); mura.dataset.ooji = "1";
+      delete mura.dataset.shiki; sh.className = ""; shiki.owari = 0; hitoriOku.isshoMade = performance.now() + 6000;   // 祝った後、少ししてから1頭が奥へ
+    });
+  }
+  MURA.shiki = shiki;
+
+  var omoideT = 0;
+  function omoide(id) {
+    var f = FUKEI[id], o = document.getElementById("omoide"); if (!f) return;
+    o.querySelector("img").src = f.e; o.querySelector("div").textContent = f.midashi || f.keyword || "";
+    o.classList.add("deru"); clearTimeout(omoideT); omoideT = setTimeout(function () { o.classList.remove("deru"); }, 9000);
+  }
+  function sagasu(kotoba) {                          // 言葉の中のキーワード（言いかえも）を探す
+    var ii = null, ten = 0;                          // 当たった語の長さを足した点が一番高い絵。風景は思い出より先
+    Object.keys(FUKEI).forEach(function (id) {
+      var t = 0; (FUKEI[id].kotoba || []).forEach(function (k) { if (k && kotoba.indexOf(k) >= 0) t += k.length; });
+      if (t && FUKEI[id].shurui !== "omoide") t += 100;
+      if (t > ten) { ii = id; ten = t; }
+    });
+    return ii;
+  }
+
+  // ================= 村人の動き =================
+  // 様子（data-joutai）： aruku 歩く／mate 待ちの動き／kiku 聞いている／hanasu 話す／yorokobu 喜ぶ
+  // 待ちの動き： [名前, 重み, 短い秒, 長い秒]
+  var MATE = [["tatsu", 2, 0.7, 1.4], ["shippo", 3, 1.8, 2.8], ["suwaru", 3, 2.0, 3.6], ["kashige", 2, 1.2, 1.8], ["nobi", 2, 1.7, 2.1],
+              ["kezukuroi", 2, 2.6, 3.6], ["furimuku", 2, 1.2, 1.8], ["haneru", 1.5, 1.2, 1.2], ["neru", 1.2, 5.5, 8.5]];
+  function mateWoHajimeru(m, t, na) {
+    var a = null, L = MATE.concat(MATE_HOKA[m.id] || []);
+    if (na) a = L.filter(function (q) { return q[0] === na; })[0];
+    if (!a) { var s = 0, r; L.forEach(function (q) { s += q[1]; }); r = Math.random() * s; for (var i = 0; i < L.length; i++) { r -= L[i][1]; if (r <= 0) { a = L[i]; break; } } }
+    if (a[0] === m.ugoki && !na) a = MATE[1];
+    if (a[0] === "akubi") mura.dataset.akubi = String((+mura.dataset.akubi || 0) + 1);
+    setJ(m, "mate"); m.ugoki = a[0]; m.hajime = t; m.made = t + (a[2] + Math.random() * (a[3] - a[2])) * 1000;
+  }
+  function arukiWoHajimeru(m) {
+    var h0 = m.haba[0], h1 = m.haba[1], n = 0;
+    var okuX = MURABITO.filter(function (q) { return q !== m && q.michi; }).map(function (q) { return q.x; });   // 奥で寝ている子の前には立たない（隠さない）
+    var Y = OKU_YOKERU + 0.05 * m.ookisa;                                       // 大きい子ほど広くよける（ゼブラの頭が奥の子にかからない）
+    function kakusu(x) { return okuX.some(function (o) { return Math.abs(x - o) < Y; }); }
+    do { m.saki = h0 + Math.random() * (h1 - h0); } while ((Math.abs(m.saki - m.x) < Math.min(0.15, (h1 - h0) * 0.4) || kakusu(m.saki)) && ++n < 80);
+    if (kakusu(m.saki)) { var a = okuX[0], s0 = a - Y, s1 = a + Y; m.saki = (s0 >= h0 && (s1 > h1 || m.x < a)) ? s0 : (s1 <= h1 ? s1 : (m.x < a ? h0 : h1)); }
+    m.muki = m.saki > m.x ? 1 : -1; setJ(m, "aruku");
+  }
+  function tsugi(m, t) {
+    if (m.atode) { var f = m.atode; m.atode = null; f(); return; }      // 歩き着いたらする事（出迎えの一言）
+    if (m.michi) { kaeru(m); return; }                                  // 奥で寝た・話した・なでられた後は、来た道を手前へ戻る
+    if (seken.m && seken.m.indexOf(m) >= 0) { setJ(m, "mate"); m.ugoki = "tatsu"; m.hajime = t; m.made = 1e12; return; }   // 世間話の途中は、その場で相手の話を聞く
+    if (m.joutai === "aruku" || m.nokori > 0) { if (m.joutai !== "aruku") m.nokori--; else m.nokori = Math.random() < 0.5 ? 1 : 0; mateWoHajimeru(m, t); }
+    else if (okuNiIkuKa(m)) okuIku(m);
+    else arukiWoHajimeru(m);
+  }
+  // ================= 8 見えない道を通って奥へ（道具/道の表.json・補佐）／7 奥で寝る =================
+  // 道の表の点（x・y＝足元、ookisa＝その点での大きさ）と線の上だけを歩く。奥へは後ろ姿、手前へは前向きの絵。奥ほど小さく、手前の子の後ろに描く。
+  // 帰りは来た道をそのまま戻る（途中で風景が変わっても、建物の上を通らない）。奥にいる間に呼ばれた・話しかけられた・なでられた後は、手前へ戻る。
+  var MICHI = null, OKU_YOKERU = 0.09, OKU_CHIISAI = 0.1, OKU_HAJIME = 40000, OKU_KAKURITSU = 0.25, OKU_NERU = [16000, 26000], TATE = 768 / 1376, MAE_Y = 0.88;
+  function fukasa(m) {                               // 奥行きに合わせた大きさ・足元・前後
+    var h = 31 * m.ookisa * (m.michi ? Math.max(OKU_CHIISAI, m.s) : 1);
+    m.el.style.height = h.toFixed(2) + "%";
+    m.el.style.bottom = (m.michi ? (1 - m.y) * 100 - h * 32 / 512 : 10.1).toFixed(2) + "%";
+    m.el.style.zIndex = m.michi && m.y < MAE_Y - 0.03 ? "1" : "2";
+    var na = m.el.querySelector(".namae"), k = m.michi ? Math.max(0.55, Math.min(1, 0.4 + m.s)) : 1;   // 名札も奥ほど小さく（読める大きさまで）
+    if (na) na.style.transform = k < 1 ? "translateX(-50%) scale(" + k.toFixed(3) + ")" : "";
+    var zz = m.el.querySelector(".zzz"); if (zz) zz.style.fontSize = m.michi ? (2.4 * Math.max(0.75, m.s)).toFixed(2) + "cqw" : "";   // Zzz は奥でも大きめ・体のすぐ上
+    m.el.classList.toggle("oku-ni", !!m.michi && m.y < MAE_Y - 0.03);
+  }
+  function michiNoKaze() { var f = MICHI && MICHI.fukei; return f && (f[mura.dataset.fukei || "hare"] || f.hare); }
+  function nekoKa(m) { return m.id === "ao" || m.shurui === "ねこ"; }   // 猫の道（点の neko・線の neko_sen）を通れる子
+  function okuIku(m, neruMs, sugu, mukau) {           // 手前のいちばん近い点から、寝る点まで（線の上の一番短い道）。sugu＝もう着いている（true＝一番奥・"doko"＝どこか）
+    var f = michiNoKaze(); if (!f || m.michi) return false;
+    var neko = nekoKa(m), ten = {}; f.ten.forEach(function (p) { if (neko || !p.neko) ten[p.id] = p; });
+    var tsukatte = MURABITO.filter(function (q) { return q !== m && q.michi; }).map(function (q) { return q.michi.saki; });   // ほかの子が行っている寝る点は選ばない
+    var mae = f.ten.filter(function (p) { return ten[p.id] && p.y >= MAE_Y - 0.03; }), neru = f.ten.filter(function (p) { return ten[p.id] && p.neru && tsukatte.indexOf(p.id) < 0; });
+    if (!mae.length || !neru.length) return false;
+    var hajime = mae.slice().sort(function (a, b) { return Math.abs(a.x - m.x) - Math.abs(b.x - m.x); })[0];
+    var tonari = {}; f.sen.concat(neko ? (f.neko_sen || []) : []).forEach(function (s) { if (ten[s[0]] && ten[s[1]]) { (tonari[s[0]] = tonari[s[0]] || []).push(s[1]); (tonari[s[1]] = tonari[s[1]] || []).push(s[0]); } });
+    function nagasa(a, b) { return Math.hypot(a.x - b.x, (a.y - b.y) * TATE); }
+    var dist = {}, mae2 = {}, mada = Object.keys(ten); dist[hajime.id] = 0;
+    while (mada.length) {
+      mada.sort(function (a, b) { return (dist[a] === undefined ? 1e9 : dist[a]) - (dist[b] === undefined ? 1e9 : dist[b]); });
+      var u = mada.shift(); if (dist[u] === undefined) break;
+      (tonari[u] || []).forEach(function (v) { var d = dist[u] + nagasa(ten[u], ten[v]); if (dist[v] === undefined || d < dist[v]) { dist[v] = d; mae2[v] = u; } });
+    }
+    var ikeru = neru.filter(function (p) { return dist[p.id] !== undefined && p.id !== hajime.id; }); if (!ikeru.length) return false;
+    var nekoNe = ikeru.filter(function (p) { return p.neko; }), saki;
+    if (mukau) saki = ikeru.filter(function (p) { return p.id === mukau; })[0];
+    if (!saki && sugu === true) {                                                                       // 確かめ用：猫は猫の寝場所の一番大きく見える所（晴れなら井戸の屋根）・ほかは一番奥
+      if (nekoNe.length) saki = nekoNe.slice().sort(function (a, b) { return (b.ookisa || 1) - (a.ookisa || 1); })[0];
+      else saki = ikeru.slice().sort(function (a, b) { return (a.ookisa || 1) - (b.ookisa || 1); })[0];
+    }
+    if (!saki) { var kara = nekoNe.length && Math.random() < 0.75 ? nekoNe : ikeru; saki = kara[Math.floor(Math.random() * kara.length)]; }   // 猫は猫の寝場所を多めに
+    var michi = [], k = saki.id;
+    while (k) { michi.unshift(ten[k]); k = mae2[k]; }
+    var pts = [{ x: m.x, y: MAE_Y, s: 1 }].concat(michi.map(function (p) { return { x: p.x, y: p.y, s: p.ookisa || 1, id: p.id, tobu: !!p.tobu }; }));
+    m.atode = null; m.isogu = false; m.kyoroGo = null; m.y = MAE_Y; m.s = 1;
+    m.michi = { pts: pts, i: 1, kaeri: false, neruMs: neruMs, saki: saki.id };
+    setJ(m, "michi"); m.hajime = performance.now();
+    if (sugu) { var owari = pts[pts.length - 1]; m.x = owari.x; m.y = owari.y; m.s = owari.s; m.michi.i = pts.length; fukasa(m); }   // 歩かずに、もう着いている
+    mura.dataset.oku = m.id; mura.dataset.okuSaki = saki.id; mura.dataset.okuKai = String((+mura.dataset.okuKai || 0) + 1);
+    return true;
+  }
+  function kaeru(m, isogu, ato) {                    // 来た道を手前へ戻る（途中からでも）
+    var c = m.michi; if (!c) { if (ato) ato(); return; }
+    var modori = c.kaeri ? c.pts.slice(c.i) : c.pts.slice(0, c.i).reverse();
+    c.pts = [{ x: m.x, y: m.y, s: m.s }].concat(modori); c.i = 1; c.kaeri = true; c.ato = ato || null;
+    m.isogu = !!isogu; m.atode = null; clearInterval(m.utsuT); m.hanashichuu = false;
+    if (mura.dataset.okuNeru === m.id) mura.dataset.okuNeru = "";
+    setJ(m, "michi"); m.hajime = performance.now(); mura.dataset.okuModori = String((+mura.dataset.okuModori || 0) + 1);
+  }
+  function michiWoAruku(m, t, dt) {                  // 1コマ分すすむ。返すのは小さな上下と揺れ
+    var c = m.michi, p = c.pts[Math.min(c.i, c.pts.length - 1)], ty = 0, rot = 0;
+    var dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy * TATE), v = HAYASA * (m.isogu ? 2 : 1) * dt * Math.max(0.15, m.s);   // 画面の上の速さは大きさに比例（奥ほどゆっくり）
+    var tate = Math.abs(dy * TATE) > Math.abs(dx) * 0.7, ko = t / KOMA_MS;
+    if (d > 1e-6 && !tate) m.muki = dx > 0 ? 1 : -1;
+    if (d <= v) { m.x = p.x; m.y = p.y; m.s = p.s; c.i++; }
+    else { var r = v / d; m.x += dx * r; m.y += dy * r; m.s += (p.s - m.s) * r; }
+    if (c.dI !== c.i) { var mae0 = c.pts[c.i - 1]; c.dI = c.i; c.d0 = Math.max(d, 1e-6); c.tobu = !!(p.tobu || (mae0 && mae0.tobu)); if (c.tobu) mura.dataset.tobuKai = String((+mura.dataset.tobuKai || 0) + 1); }
+    if (c.tobu) { var pr = Math.max(0, Math.min(1, 1 - d / c.d0)); pose(m, "haneru"); ty = -0.05 * Math.max(0.4, m.s) * Math.sin(Math.PI * pr); if (d > 1e-6) m.muki = dx >= 0 ? 1 : -1; }   // 柵・屋根・縁側へは飛び乗る／飛び降りる
+    else if (tate) { pose(m, dy < 0 ? "aruku_oku" : "aruku_temae"); ty = -0.014 * Math.abs(Math.sin(ko * Math.PI / 2)); rot = 2.2 * Math.sin(ko * Math.PI / 2); }
+    else { pose(m, "aruku" + (Math.floor(ko) % 4 + 1)); ty = -0.012 * Math.abs(Math.sin(ko * Math.PI / 2)); }
+    fukasa(m);
+    if (c.i >= c.pts.length) {
+      if (!c.kaeri) {                                // 奥に着いた：丸くなって寝る（7）
+        setJ(m, "mate"); m.ugoki = "neru"; m.hajime = t;
+        m.made = t + (c.neruMs || OKU_NERU[0] + Math.random() * (OKU_NERU[1] - OKU_NERU[0]));
+        mura.dataset.okuNeru = m.id;
+      } else {                                       // 手前に戻った
+        var ato = c.ato; m.michi = null; m.y = MAE_Y; m.s = 1; m.isogu = false; fukasa(m);
+        mura.dataset.oku = ""; mura.dataset.okuSaki = "";
+        m.modottaT = t; if (ato) ato(); else { setJ(m, "aruku"); tsugi(m, t); }
+      }
+    }
+    return { ty: ty, rot: rot };
+  }
+  function okuNiIkuKa(m) {                           // ときどき、ひとりで奥へ行って寝る（開いてすぐ・ユイと話した直後・世間話の間はしない）
+    var now = performance.now();
+    return !!michiNoKaze() && !tameshiNoOku && !hitoriOku.on && now > OKU_HAJIME && now - seken.yui > 15000 && !seken.m && !koe.m && MURA.aite !== m &&
+      !MURABITO.some(function (q) { return q.michi || q.matsu; }) && Math.random() < OKU_KAKURITSU;
+  }
+  function okosu(m) {                                // 寝ている子を押す：起きて一言（もう一度押すと聞く）
+    sekenYameru(); aiteWoKimeru(m); erabareta(m); m.atode = null;
+    mura.dataset.okosu = String((+mura.dataset.okosu || 0) + 1); mura.dataset.okuNeru = "";
+    hitokoto(m, ichigon(m, "okosu"));
+  }
+  // 確かめ用の口（補佐が録る時）：MURA.okuDeNeru("ao") ＝その子が一番奥の寝る点で、もう寝ている（起こすか呼ぶまで寝続ける）
+  MURA.okuDeNeru = function (id) {
+    var m = MURABITO.filter(function (q) { return q.id === id; })[0]; if (!m) return false;
+    if (m.michi) { m.michi = null; m.y = MAE_Y; m.s = 1; fukasa(m); }
+    sekenYameru(); clearInterval(m.utsuT); m.hanashichuu = false; m.fuki.classList.remove("deru");
+    var ok = okuIku(m, 1e9, true);
+    MURABITO.forEach(function (q) { if (q !== m && !q.michi && Math.abs(q.x - m.x) < OKU_YOKERU + 0.05 * q.ookisa && (q.joutai === "mate" || q.joutai === "aruku")) { q.atode = null; arukiWoHajimeru(q); } });   // 前に立っている子はどく
+    return ok;
+  };
+  // 確かめ用の口：MURA.sekenIma() ＝世間話を今始める／MURA.akubiIma() ＝アオちゃんが今あくび
+  MURA.sekenIma = function () {                      // ほかの動き（話し終わり・寝ている・あくび）の最中でも、手前の子をその場で起こして始める
+    if (seken.m) return true;
+    MURABITO.filter(function (q) { return !q.michi && !q.matsu && koe.m !== q; }).forEach(function (q) {
+      if (!hima(q)) { q.ban++; clearInterval(q.utsuT); q.hanashichuu = false; q.fuki.classList.remove("deru"); q.atode = null; setJ(q, "mate"); q.ugoki = "tatsu"; q.hajime = performance.now(); q.made = q.hajime + 1e9; }
+    });
+    seken.tsugi = 0; seken.yui = -1e9; sekenHajimeru(); return !!seken.m;
+  };
+  MURA.akubiIma = function (id) { var m = MURABITO.filter(function (q) { return q.id === (id || "ao"); })[0]; if (!m || m.michi) return false; m.atode = null; mateWoHajimeru(m, performance.now(), "akubi"); return true; };
+  MURA.okuIku = function (id, ms, saki) { var m = MURABITO.filter(function (q) { return q.id === id; })[0]; return !!(m && okuIku(m, ms, false, saki)); };
+  // ---- いつも1頭は奥（作者17:40「前に３人じゃあわちゃわちゃしてる」）：手前は多くて2頭。奥の子が手前へ来たら、着いて少ししてから別の1頭が奥へ ----
+  // 3頭そろって良いのは「みんな」と話している間と、風景が変わって一緒に祝う間（その後、少ししてから1頭が奥へ）
+  var HITORI_MA = 2500, HITORI_NERU = [45000, 80000];
+  var hitoriOku = { on: false, machi: 0, hajime: true, isshoMade: 0 };
+  function hitoriNoKouho(q, now) {
+    return !q.michi && !q.matsu && !q.hanashichuu && !q.atode && !q.kaiire && q !== MURA.aite && koe.m !== q && q !== demukaeKo &&
+      !(seken.m && seken.m.indexOf(q) >= 0) && (q.joutai === "aruku" || q.joutai === "mate") && !(q.modottaT && now - q.modottaT < HITORI_MA * 2);
+  }
+  function hitoriWoMiru() {
+    if (!hitoriOku.on || !michiNoKaze()) return;
+    var now = performance.now(), N = MURABITO.length, oku = MURABITO.filter(function (q) { return q.michi && !q.michi.kaeri; }).length;
+    var ugoiteru = MURABITO.some(function (q) { return q.michi && (q.michi.kaeri || q.michi.i < q.michi.pts.length); });
+    var sanbiki = MURABITO.some(function (q) { return q.matsu; }) || mura.dataset.shiki !== undefined || now < hitoriOku.isshoMade;
+    mura.dataset.temae = String(N - oku);
+    if (oku >= N - 2 || ugoiteru || sanbiki) { hitoriOku.machi = 0; return; }
+    if (!hitoriOku.machi) { hitoriOku.machi = now + (hitoriOku.hajime ? 0 : HITORI_MA); return; }
+    if (now < hitoriOku.machi) return;
+    var kouho = MURABITO.filter(function (q) { return hitoriNoKouho(q, now); }); if (!kouho.length) return;
+    var q = kouho[Math.floor(Math.random() * kouho.length)], neru = HITORI_NERU[0] + Math.random() * (HITORI_NERU[1] - HITORI_NERU[0]);
+    if (okuIku(q, neru, hitoriOku.hajime ? "doko" : false)) {           // 村に入った時は、もう奥にいる形で始める
+      if (hitoriOku.hajime) { setJ(q, "mate"); pose(q, "neru"); q.ugoki = "neru"; q.hajime = now; q.made = now + neru; mura.dataset.okuNeru = q.id; }
+      hitoriOku.hajime = false; hitoriOku.machi = 0; mura.dataset.hitoriKai = String((+mura.dataset.hitoriKai || 0) + 1); mura.dataset.hitori = q.id;
+    }
+  }
+  setInterval(hitoriWoMiru, 250);
+  setInterval(function () { if (tebiki.deta && !tebiki.owari && sawatta) tebikiKesu(); if (tebikiOn) tebikiWoMiru(); }, 300);
+  if (/^https?:$/.test(location.protocol)) fetch("道具/" + encodeURIComponent("道の表") + ".json").then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.fukei) { MICHI = d; mura.dataset.michi = String(Object.keys(d.fukei).length); }
+  }).catch(function () {});
+  function atariWoOku(m) {                           // 押せる所＝いまの絵の体の箱（向きも入れる）
+    var kagi = m.poseIma + m.muki; if (m.atariKagi === kagi) return; m.atariKagi = kagi;
+    var b = hakoNo(m, [m.poseIma]), s = m.elAtari.style;
+    s.left = (b[0] / 5.12).toFixed(1) + "%"; s.top = (b[1] / 5.12).toFixed(1) + "%"; s.width = ((b[2] - b[0]) / 5.12).toFixed(1) + "%"; s.height = ((b[3] - b[1]) / 5.12).toFixed(1) + "%";
+  }
+  function oku(m) {
+    atariWoOku(m);
+    var W = mura.clientWidth, w = m.el.offsetWidth;
+    m.el.style.transform = "translateX(" + (m.x * W - w / 2).toFixed(1) + "px)";
+    if (m.elOku) {
+      var os = m.elOku.style, a = m.elAtari.style;
+      if (m.michi) { os.display = "block"; os.left = (m.x * W - w / 2 + parseFloat(a.left) / 100 * w).toFixed(1) + "px"; os.top = (m.el.offsetTop + parseFloat(a.top) / 100 * w).toFixed(1) + "px";
+                     os.width = (parseFloat(a.width) / 100 * w).toFixed(1) + "px"; os.height = (parseFloat(a.height) / 100 * w).toFixed(1) + "px"; }
+      else if (os.display !== "none") os.display = "none";
+    }
+    m.elMuki.style.transform = m.muki < 0 ? "scaleX(-1)" : "";
+    fukiWoOku(m);
+  }
+  // ---- 吹き出しの置き方（決まり。村人ごとに同じ）----
+  // 1) 村人の体の一番上より上に出す（跳ねる分も空ける）。 2) 舞台の端からはみ出す時は横へずらす。
+  // 3) 上が足りない時（大きな字が出ている・舞台の上の端）は、村人の横（広い側）に出す。  体の箱は HAKO（絵から測った値）。
+  var NAKAMA = { aruku: ["aruku1", "aruku2", "aruku3", "aruku4"], hanasu: ["hanasu", "suwaru"], yorokobu: ["yorokobu", "haneru", "hanasu", "suwaru", "kashige", "furimuku"], kiku: ["kashige"], kangaeru: ["kashige", "suwaru", "furimuku", "hanasu"] };
+  var TOBU = { yorokobu: 0.2 }, ooji = document.getElementById("ooji"), mita = 0, kasanari = 0;
+  function hakoNo(m, poses) {                        // ポーズ（いくつか）の体の箱。向きに合わせて左右を返す
+    var b = null, H = HAKO[m.id] || {};
+    poses.forEach(function (p) { var h = H[p] || H.tatsu || [40, 40, 472, 480]; b = b ? [Math.min(b[0], h[0]), Math.min(b[1], h[1]), Math.max(b[2], h[2]), Math.max(b[3], h[3])] : h.slice(); });
+    return m.muki < 0 ? [512 - b[2], b[1], 512 - b[0], b[3]] : b;
+  }
+  function oojiNoShita() {                           // 大きな字が出ている時、その下の端（出ていなければ 0）
+    if (mura.dataset.ooji !== "1" || !ooji.firstChild) return 0;
+    return ooji.offsetTop + ooji.offsetHeight;
+  }
+  function fukiWoOku(m) {
+    var fuki = m.fuki; if (!fuki.classList.contains("deru")) { if (fuki.dataset.deT) { delete fuki.dataset.deT; fuki.style.zIndex = ""; } return; }
+    if (!fuki.dataset.deT) fuki.dataset.deT = String(performance.now());
+    var W = mura.clientWidth, H = mura.clientHeight, B = m.el.offsetWidth, k = B / 512;
+    var hl = m.x * W - B / 2, ht = m.el.offsetTop;                                       // 村人の枠の左上
+    var haneru = m.joutai === "mate" && m.ugoki === "haneru";
+    var poses = NAKAMA[m.joutai] || (haneru ? ["haneru", "tatsu"] : [m.poseIma]);
+    if (poses.indexOf(m.poseIma) < 0) poses = poses.concat([m.poseIma]);                 // 動きが替わった直後の1コマは、前の絵のまま → その絵の箱も入れる
+    var b = hakoNo(m, poses), tobu = (TOBU[m.joutai] || (haneru ? 0.22 : 0)) * B;
+    var karada = { l: hl + b[0] * k, t: ht + b[1] * k - tobu - 0.03 * B, r: hl + b[2] * k, b: ht + b[3] * k };   // 動く分も入れた体の場所
+    var fw = fuki.offsetWidth, fh = fuki.offsetHeight, ya = 0.012 * W, aki = 0.008 * W, haji = Math.max(6, 0.006 * W);
+    var ue = Math.max(haji, oojiNoShita() + aki);                                        // これより上へは出さない
+    // ほかの村人の体（顔を隠さないように避ける）
+    var hoka = MURABITO.filter(function (q) { return q !== m && q.el.offsetWidth; }).map(function (q) {
+      var Bq = q.el.offsetWidth, kq = Bq / 512, lq = q.x * W - Bq / 2, tq = q.el.offsetTop, bq = hakoNo(q, [q.poseIma]);
+      return { l: lq + bq[0] * kq, t: tq + bq[1] * kq, r: lq + bq[2] * kq, b: tq + bq[3] * kq };
+    });
+    // ほかの吹き出し（先に出た物・話しかけた相手の物）は、上に重ねない（12/16 みんなが一度に返す時「会った」が隠れた）
+    var tenMe = !!fuki.querySelector(".ten");                                             // 「…」（考え中）の吹き出しは、字の吹き出しに道をゆずる
+    function saki(q) { if (MURA.aite === q) return true; if (MURA.aite === m) return false;
+      var tenQ = !!q.fuki.querySelector(".ten"); if (tenQ !== tenMe) return tenMe;
+      var a = parseFloat(q.fuki.dataset.deT || 1e15), b = parseFloat(fuki.dataset.deT); return a < b || (a === b && MURABITO.indexOf(q) < MURABITO.indexOf(m)); }   // 同じ時刻（一度に出た）なら並びの先
+    var hokaFuki = MURABITO.filter(function (q) { return q !== m && q.fuki.classList.contains("deru") && q.fuki.dataset.deT && saki(q); }).map(function (q) {
+      var f = q.fuki, a = 0.006 * W; return { l: f.offsetLeft - a, t: f.offsetTop - a, r: f.offsetLeft + f.offsetWidth + a, b: f.offsetTop + f.offsetHeight + a };
+    });
+    function kasanaruFuki(l, tp) { var s = 0; hokaFuki.forEach(function (h) { var w = Math.min(l + fw, h.r) - Math.max(l, h.l), hh = Math.min(tp + fh, h.b) - Math.max(tp, h.t); if (w > 0 && hh > 0) s += w * hh; }); return s; }
+    function kasanaru(l, tp) { var s = 0; hoka.forEach(function (h) { var w = Math.min(l + fw, h.r) - Math.max(l, h.l), hh = Math.min(tp + fh, h.b) - Math.max(tp, h.t); if (w > 0 && hh > 0) s += w * hh; }); return s + 8 * kasanaruFuki(l, tp); }
+    var kouho = [];
+    if (karada.t - ya - aki - fh >= ue) {                                                // 1) 頭の上
+      var l1 = Math.min(W - haji - fw, Math.max(haji, m.x * W - fw / 2));
+      kouho.push({ l: l1, tp: karada.t - ya - aki - fh, katachi: "" });
+    }
+    var atama = karada.t + tobu + 0.14 * B;                                              // 頭の高さ
+    var tpY = Math.min(H * 0.9 - fh, Math.max(ue, atama - fh / 2));
+    var hiroi = (W - karada.r) >= karada.l;
+    [hiroi, !hiroi].forEach(function (migi) {                                            // 2) 横（広い側 → せまい側）
+      var lx = migi ? karada.r + ya + aki : karada.l - ya - aki - fw;
+      if (lx < haji - 1 || lx + fw > W - haji + 1) return;                              // 入らない側は使わない
+      kouho.push({ l: lx, tp: tpY, katachi: migi ? "yoko-migi" : "yoko-hidari" });
+    });
+    if (!kouho.length) kouho.push({ l: Math.min(W - haji - fw, Math.max(haji, hiroi ? karada.r + ya + aki : karada.l - ya - aki - fw)), tp: tpY, katachi: hiroi ? "yoko-migi" : "yoko-hidari" });
+    if (hokaFuki.length) {                                                               // 先の吹き出しにかかる時だけ：上下・左右へずらした候補も足す（字の形はそのまま）
+      kouho.slice().forEach(function (c) {
+        if (!kasanaruFuki(c.l, c.tp)) return;
+        hokaFuki.forEach(function (h) {
+          [h.t - fh, h.b].forEach(function (y) {                                        // 自分の顔にかかる所へは下げない
+            var jibun = c.l < karada.r && c.l + fw > karada.l && y < karada.t + 0.35 * (karada.b - karada.t) && y + fh > karada.t;
+            if (y >= ue && y + fh <= H * 0.92 && !jibun) kouho.push({ l: c.l, tp: y, katachi: c.katachi }); });
+          if (!c.katachi) [h.l - fw, h.r].forEach(function (x) { var lx = Math.min(W - haji - fw, Math.max(haji, x)); if (Math.abs(lx + fw / 2 - m.x * W) < fw / 2 + 0.02 * W) kouho.push({ l: lx, tp: c.tp, katachi: "" }); });
+        });
+      });
+    }
+    var erabi = kouho[0], sukunai = Infinity;
+    kouho.forEach(function (c) { var s = kasanaru(c.l, c.tp); if (s < sukunai - 1) { sukunai = s; erabi = c; } });   // ほかの村人に一番かからない所（同じなら先の候補）
+    var l = erabi.l, tp = erabi.tp, katachi = erabi.katachi;
+    if (!katachi) {
+      fuki.style.setProperty("--ya", Math.min(fw - 0.03 * W, Math.max(0.03 * W, m.x * W - l)).toFixed(1) + "px");
+      fuki.style.transformOrigin = "50% 100%";
+    } else {
+      fuki.style.setProperty("--ya", Math.min(fh - 0.02 * W, Math.max(0.02 * W, atama - tp)).toFixed(1) + "px");
+      fuki.style.transformOrigin = katachi === "yoko-migi" ? "0% 50%" : "100% 50%";
+    }
+    mura.dataset.fukiHoka = String(Math.round(sukunai));
+    if (fuki.dataset.katachi !== katachi) { fuki.classList.remove("yoko-migi", "yoko-hidari"); if (katachi) fuki.classList.add(katachi); fuki.dataset.katachi = katachi; }
+    fuki.style.left = l.toFixed(1) + "px"; fuki.style.top = tp.toFixed(1) + "px";
+    fuki.style.zIndex = MURA.aite === m ? "6" : "4";
+    var futatsu = MURABITO.some(function (q) { return q !== m && q.fuki.classList.contains("deru"); });   // ほかにも吹き出しが出ている → 名前を出す
+    if (fuki.dataset.namae !== m.namae) fuki.dataset.namae = m.namae;
+    if (fuki.classList.contains("dare") !== futatsu) fuki.classList.toggle("dare", futatsu);                                     // 話しかけた相手の吹き出しが一番前
+    var fk = kasanaruFuki(l, tp); fuki.dataset.fukiKasa = fk > 1 ? String(Math.round(fk)) : "0";
+    // ---- 重なりを数える（試験が読む）：いまの本当の体・大きな字・舞台の端 ----
+    var ib = hakoNo(m, [m.poseIma]), it = ht + ib[1] * k + m.ty * B, kasa = 0;
+    if (l < hl + ib[2] * k && l + fw > hl + ib[0] * k && tp < ht + ib[3] * k && tp + fh > it) kasa = "体";       // 体と
+    if (oojiNoShita() && tp < oojiNoShita()) kasa = "大きな字";                                                  // 大きな字と
+    if (l < 0 || tp < 0 || l + fw > W || tp + fh > H) kasa = "舞台の外";                                         // 舞台の外へ
+    if (kasa) { mura.dataset.kasanariWake = kasa + "・" + m.id + "・" + m.joutai + "・" + m.poseIma + "・" + katachi; kasa = 1; }   // どこで重なったか（直す時の手がかり）
+    mita++; kasanari += kasa;
+    if (mita % 5 === 0 || kasa) { mura.dataset.fukiMita = String(mita); mura.dataset.kasanari = String(kasanari); }
+  }
+  function tobuTakasa(s, takasa) { return -takasa * Math.abs(Math.sin(Math.PI * s)); }   // 跳ねる高さ（枠の高さに対する割合）
+  function hitoriUgoku(m, t, dt) {
+    var ty = 0, sx = 1, sy = 1, rot = 0, s = (t - m.hajime) / 1000, iki = Math.sin(t / 1000 * 2.3 + m.x * 5);
+    var tomaru = t < (m.tomaruMade || 0);              // さわられた子はその場で止まる（歩いていて、なでる前に外れた：確かめ12/16）
+    if (m.joutai === "michi") { if (tomaru) { pose(m, t < (m.nadeMade || 0) ? "nade" : "tatsu"); fukasa(m); } else { var mr = michiWoAruku(m, t, dt); ty = mr.ty; rot = mr.rot; } }
+    else if (m.joutai === "aruku" && tomaru) pose(m, t < (m.nadeMade || 0) ? "nade" : "tatsu");
+    else if (m.joutai === "aruku") {
+      m.x += m.muki * HAYASA * (m.isogu ? 2 : 1) * dt;              // 呼ばれた時は急いで来る
+      pose(m, "aruku" + (Math.floor(t / KOMA_MS) % 4 + 1));
+      ty = -0.012 * Math.abs(Math.sin(t / KOMA_MS * Math.PI / 2));                    // 歩く時の小さな上下
+      if ((m.muki > 0 && m.x >= m.saki) || (m.muki < 0 && m.x <= m.saki)) { m.x = m.saki; tsugi(m, t); }
+    } else if (m.joutai === "mate") {
+      var u = m.ugoki;
+      if (u === "shippo") pose(m, Math.floor(s / 0.36) % 2 ? "tatsu" : "shippo");
+      else if (u === "haneru") { var f = s / 0.6; pose(m, f < 2 && (f % 1) < 0.85 ? "haneru" : "tatsu"); if (f < 2) ty = tobuTakasa(f % 1, 0.22); }
+      else if (u === "nobi") { pose(m, "nobi"); var n = Math.min(1, s / 0.5); sx = 1 + 0.05 * Math.sin(n * Math.PI / 2) + 0.01 * iki; sy = 1 - 0.03 * Math.sin(n * Math.PI / 2); }
+      else if (u === "kezukuroi") { pose(m, "kezukuroi"); rot = 1.6 * Math.sin(t / 1000 * 9); ty = -0.006 * Math.abs(Math.sin(t / 1000 * 9)); }
+      else if (u === "neru") { pose(m, "neru"); sy = 1 + 0.035 * Math.sin(t / 1000 * 1.5); sx = 1 - 0.012 * Math.sin(t / 1000 * 1.5); }
+      else if (u === "akubi") {                          // 座って → 口を開けて伸びる → 座る
+        var ak = s >= 0.35 && s <= 1.8, q2 = ak ? Math.sin(Math.min(1, (s - 0.35) / 0.5) * Math.PI / 2) : 0;
+        pose(m, ak ? "akubi" : "suwaru"); sy = 1 + 0.035 * q2 + 0.01 * iki; sx = 1 - 0.01 * q2; rot = -2 * q2;
+      }
+      else if (u === "kashige") { pose(m, s < 0.25 ? "suwaru" : "kashige"); rot = 2 * Math.sin(Math.min(1, s / 0.4) * Math.PI / 2); }
+      else { pose(m, u); sy = 1 + 0.012 * iki; }
+      if (t > m.made) tsugi(m, t);
+    } else if (m.joutai === "kyoro") {                 // 名前を呼ばれた：きょろきょろ（右・左・右）してから寄って来る
+      var st = Math.floor(s / 0.4); if (st !== m.kyoroSt) { m.kyoroSt = st; if (st > 0 && st < 3) m.muki = -m.muki; }
+      pose(m, st % 2 ? "furimuku" : "tatsu"); rot = 3 * Math.sin(s * 9) * Math.max(0, 1 - s);
+      if (t > m.made) { if (m.kyoroGo) { var g = m.kyoroGo; m.kyoroGo = null; g(t); } else yoriHajimeru(m, t); }
+    } else if (m.joutai === "nade") {                  // なでられている：村人ごとの反応
+      if (m.id === "tiger") { var f3 = s / 0.45; pose(m, Math.floor(f3) % 2 ? "haneru" : "yorokobu"); ty = tobuTakasa(f3 % 1, 0.06); }
+      else if (m.id === "zebra") { pose(m, s < 0.9 ? "furimuku" : (Math.floor(s / 0.3) % 2 ? "shippo" : "tatsu")); rot = s < 0.9 ? -2 : 0; }   // 顔はそっぽ。でもしっぽは振れている
+      else { pose(m, "suwaru"); rot = 3.2 * Math.sin(t / 1000 * 2.6); sy = 1 - 0.02 + 0.015 * Math.sin(t / 1000 * 2.6); }   // 目を細めて手に体をあずける
+      if (t > m.made && t > m.nadeMade) { m.fuki.classList.remove("deru"); setJ(m, "mate"); m.ugoki = "shippo"; m.hajime = t; m.made = t + 1500; }
+    } else if (m.joutai === "kiku") {
+      pose(m, "kashige"); rot = 2.2 * Math.sin(t / 1000 * 1.6); sy = 1 + 0.01 * iki;
+      if (t > m.made) tsugi(m, t);
+    } else if (m.joutai === "yorokobu") {
+      var f2 = s / 0.5; pose(m, Math.floor(f2) % 2 ? "haneru" : "yorokobu"); ty = tobuTakasa(f2 % 1, 0.2);
+      if (t > m.made) { setJ(m, m.matsu ? "kangaeru" : "hanasu"); m.hajime = t; m.made = t + 600000; }
+    } else if (m.joutai === "kangaeru") {              // 返事を待つ：首をかしげたり、ふり向いたり、しっぽをふったり
+      var kk = Math.floor(s / 1.6) % 3; pose(m, kk === 0 ? "kashige" : kk === 1 ? (Math.floor(s / 0.36) % 2 ? "suwaru" : "kashige") : "furimuku");
+      rot = 2.4 * Math.sin(s * 2.2); sy = 1 + 0.012 * iki;
+      if (m.matte > t) rot = 7 * Math.sin((m.matte - t) / 700 * Math.PI * 4);                    // 「ちょっと待って」と首をふる
+      if (t > m.made) { m.fuki.classList.remove("deru"); tsugi(m, t); }
+    } else if (m.joutai === "hanasu") {
+      if (m.hanashichuu) { pose(m, Math.floor(t / 170) % 2 ? "hanasu" : "suwaru"); ty = -0.008 * Math.abs(Math.sin(t / 170 * Math.PI)); }
+      else { pose(m, "suwaru"); sy = 1 + 0.012 * iki; }
+      if (t > m.made) { m.fuki.classList.remove("deru"); m.nokori = 0; setJ(m, "mate"); m.ugoki = "shippo"; m.hajime = t; m.made = t + 1200; if (MURA.aite === m && !koe.m) aiteWoKimeru(null); }
+    }
+    m.ty = ty;
+    m.elUgoki.style.transform = "translateY(" + (ty * 100).toFixed(2) + "%) rotate(" + rot.toFixed(2) + "deg) scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
+    m.elKage.style.transform = "scale(" + (1 + ty * 1.6).toFixed(3) + ")"; m.elKage.style.opacity = (1 + ty * 2.5).toFixed(2);
+    oku(m);
+  }
+  var maeT = 0, tsugiNoKoma = function (f) { requestAnimationFrame(f); };
+  function ugoku(t) {
+    tsugiNoKoma(ugoku);
+    var dt = Math.min(0.05, (t - maeT) / 1000 || 0); maeT = t;
+    for (var i = 0; i < MURABITO.length; i++) hitoriUgoku(MURABITO[i], t, dt);
+  }
+  window.addEventListener("resize", function () { MURABITO.forEach(oku); });
+
+  // ================= 話す（返事） =================
+  // 裏とつなぐ所。今は仮の字を返すだけ。裏の作り役がこの1つを入れ替える：
+  //   MURA.henji = async (言葉, 村人の名前id) => 返事の字   または   { ji: 返事の字, e: 絵の名前 }
+  // いまは：声の係（8781）の /hanasu → 声の係が裏の係へ取り次ぐ（画面は裏の口を直に呼ばない）。裏が止まっている・遅すぎる時だけ、下の仮の返事に落ちる。
+  var URA_NO_KUCHI = /^https?:$/.test(location.protocol) ? "/hanasu" : "http://127.0.0.1:8781/hanasu", URA_MATSU = 40000;
+  function kariNoHenji(kotoba) {
+    var id = sagasu(kotoba), f = id && FUKEI[id];
+    if (id === "xmas") return "わあ、雪だ！ メリークリスマス。マフラーもあったかいにゃ。今年はいっしょだね。";
+    if (f) return "わあ、" + (f.keyword || "すてき") + "だね！ うれしいにゃ。（仮の返事）";
+    if (/戻して|もどして/.test(kotoba)) return "うん、いつもの村にもどったよ。";
+    if (/おはよう/.test(kotoba)) return "おはよう。今日もいいお天気だにゃ。";
+    if (/こんにち|こんばん|やあ/.test(kotoba)) return "こんにちは。来てくれてうれしいにゃ。";
+    return "うんうん、「" + kotoba.slice(0, 18) + "」だね。おぼえておくにゃ。（仮の返事）";
+  }
+  MURA.kariNoHenji = kariNoHenji;
+  // 風景を替えるか＝書き込まない道（8784）では、鍛えた小さいAIが一言から当てる（裏の /fukei）。1秒で返らない・つながらない時は、今の言葉の一致で決める。
+  // 本物の村（本物の声の係）は今の言葉の一致のまま：声の係の /genki が kakanai の時だけ AI に聞く（12/16 作者「この誤解を実現しよう」）
+  var aiFukei = false, FUKEI_MATSU = 1000;
+  MURA.aiFukei = function (on) { aiFukei = !!on; mura.dataset.fukeiAi = on ? "1" : ""; };
+  MURA.fukeiNoToi = function (kotoba) {
+    return fetch("/fukei", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hitokoto: kotoba }) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  };
+  function fukeiWoKiku(kotoba) {                     // 1秒以内の答え（{id, dore}）か、null（返らない・つながらない）
+    return new Promise(function (ok) {
+      var sumi = false, tm = setTimeout(function () { if (!sumi) { sumi = true; ok(null); } }, FUKEI_MATSU);
+      Promise.resolve().then(function () { return MURA.fukeiNoToi(kotoba); }).then(function (d) {
+        if (sumi) return; sumi = true; clearTimeout(tm); ok(d && typeof d === "object" && "id" in d ? d : null);
+      }, function () { if (sumi) return; sumi = true; clearTimeout(tm); ok(null); });
+    });
+  }
+  MURA.henji = function (kotoba, id) {
+    var m = MURABITO.filter(function (q) { return q.id === id; })[0] || omote();
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, URA_MATSU);
+    return fetch(URA_NO_KUCHI, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac ? ac.signal : undefined,
+                                 body: JSON.stringify({ mura: m.namae, hitokoto: kotoba }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { clearTimeout(tm); if (!d || !d.henji) throw new Error("返事なし"); mura.dataset.ura = "1"; return String(d.henji); })
+      .catch(function () { clearTimeout(tm); mura.dataset.ura = "0"; return kariNoHenji(kotoba); });   // 裏が止まっていても画面は止めない
+  };
+  function shaberu(m, h, jibun) {                    // 1字ずつ出す。出している間は口が動く
+    var i = 1, fuki = m.fuki; clearInterval(m.utsuT); m.hanashichuu = true; m.matsu = false;
+    if (m.joutai === "kangaeru") { setJ(m, "hanasu"); m.hajime = performance.now(); }
+    function kaku(n) { fuki.textContent = ""; fuki.appendChild(document.createTextNode(h.slice(0, n))); var nokori = document.createElement("i"); nokori.textContent = h.slice(n); fuki.appendChild(nokori); }
+    kaku(1); oku(m);                                 // 大きさは初めから全部の字のぶん（途中で場所が動かない）
+    m.made = performance.now() + 600000;
+    m.utsuT = setInterval(function () {
+      if (m.ban !== jibun) { clearInterval(m.utsuT); return; }
+      i++; kaku(i);
+      if (i >= h.length) { clearInterval(m.utsuT); m.hanashichuu = false; m.made = performance.now() + Math.max(5000, h.length * 180);   // 初めての人でも読み終わる長さ（36字で約6.5秒・確かめ12/16）
+        if (m.seiriSuru) { m.seiriSuru = false; setTimeout(seiri, 600); } }                      // 話し終わって少し後に、帳面を整理してもらう
+    }, 45);
+  }
+  function hitokoto(m, ji) {                         // 村人のひとこと（マイクが使えない時の知らせなど）
+    var jibun = ++m.ban; clearInterval(m.utsuT); setJ(m, "hanasu"); m.hajime = performance.now();
+    m.fuki.textContent = "…"; m.fuki.classList.add("deru"); shaberu(m, ji, jibun);
+  }
+  function iu(kotoba, m) {
+    kotoba = (kotoba || "").trim(); if (!kotoba) return;
+    m = m || kotobaNoAite(); sawatta = true;
+    // 行列の決まり：返事を待っている間は、次の一言を受けない（裏は1つずつしか返せない。受けると返事が行列になって点のままになる）
+    if (MURABITO.some(function (q) { return q.matsu; })) { chottoMatte(); return false; }
+    sekenYameru();
+    if (/^(みんな|皆|みなさん)/.test(kotoba)) { minnaNi(kotoba); return true; }   // 「みんな、…」：3頭が順に答える
+    var yo = yobikake(kotoba);
+    if (yo && yo.dake) { yoru(yo.m); return true; }    // 名前だけ呼んだ：その子がきょろきょろして寄って来る（裏へは聞かない）
+    if (yo) m = yo.m;                                  // 「タイガー、…」と呼びかけて話した：その子が答える
+    aiteWoKimeru(m); erabareta(m); saigoNoAite = m.namae; m.atode = null; m.isogu = false;
+    hanashitaWoKaku(kotoba, m.namae);
+    var jibun = ++m.ban, now = performance.now(), ureshii = false; m.matsuHajime = now;
+    // 1. 風景は言葉にその場で反応する（AIを待たない）。書き込まない道では、鍛えた小さいAIの答えで替える（1秒まで・返事の問いと並べて送る）
+    var id = sagasu(kotoba), fk = null;
+    function fukeiDasu(id) { shikiIwai = function () { iwau(id, m); }; if (fukei(id)) { if (!shiki.owari) iwau(id, m); } shikiIwai = null; }
+    if (id && FUKEI[id].shurui === "omoide") { omoide(id); ureshii = true; id = null; }
+    if (aiFukei) {
+      fk = fukeiWoKiku(kotoba).then(function (d) {
+        var aid = d ? (d.id && FUKEI[d.id] && FUKEI[d.id].shurui !== "omoide" ? d.id : null) : id;   // 返らない時だけ、画面の言葉の一致
+        mura.dataset.fukeiDore = d ? String(d.dore || "AI") : "画面の言葉の一致"; mura.dataset.fukeiId = aid || "";
+        mura.dataset.fukeiKai = String((+mura.dataset.fukeiKai || 0) + 1);
+        if (aid) { fukeiDasu(aid); if (m.matsu && m.ban === jibun) { setJ(m, "yorokobu"); m.made = performance.now() + 2000; } }
+        else if (/戻して|もどして|いつもの村/.test(kotoba)) { if (fukei("hare")) iwau("hare", m); }
+      });
+    }
+    else if (id) { ureshii = true; fukeiDasu(id); }
+    else if (/戻して|もどして|いつもの村/.test(kotoba)) { if (fukei("hare")) iwau("hare", m); }
+    // 2. 村人が足を止める。うれしい言葉なら先に喜ぶ
+    clearInterval(m.utsuT); m.hanashichuu = false; m.hajime = now;
+    m.matsu = true;                                   // 返事を待っている間は「考え中」
+    if (ureshii) { setJ(m, "yorokobu"); m.made = now + 2000; } else { setJ(m, "kangaeru"); m.made = now + 600000; }
+    m.fuki.innerHTML = '<b class="ten"></b><b class="ten"></b><b class="ten"></b>'; m.fuki.classList.add("deru"); oku(m);
+    // 3. 返事（裏が遅くても・失敗しても画面は止まらない）
+    Promise.resolve().then(function () { return MURA.henji(kotoba, m.id); }).then(function (h) { return fk ? fk.then(function () { return h; }) : h; }).then(function (h) {   // 風景の答えが出てから返事を出す（切り替えで吹き出しが消えない）
+      if (m.ban !== jibun) { m.matsu = false; return; }
+      var matta = Math.round(performance.now() - m.matsuHajime);
+      mura.dataset.henjiKazu = String(+mura.dataset.henjiKazu + 1); if (matta > +mura.dataset.mattaSaidai) mura.dataset.mattaSaidai = String(matta);
+      m.seiriSuru = mura.dataset.ura === "1";         // 裏の返事だった時だけ、あとで帳面を整理
+      if (h && typeof h === "object") {              // 裏が選んだ思い出の絵を出す
+        if (h.e && FUKEI[h.e]) { if (FUKEI[h.e].shurui === "omoide") omoide(h.e); else fukei(h.e); }
+        h = h.ji;
+      }
+      var matsuMs = shiki.owari ? shiki.owari - performance.now() + 150 : 0;   // 大きな字の演出の間は、返事を待たせる
+      if (matsuMs > 0) { mura.dataset.henjiMatta = String(Math.round(matsuMs)); setTimeout(function () { if (m.ban === jibun) shaberu(m, String(h || "…"), jibun); else m.matsu = false; }, matsuMs); }
+      else shaberu(m, String(h || "…"), jibun);
+    }, function () {
+      if (m.ban !== jibun) { m.matsu = false; return; } shaberu(m, "（いま返事ができないみたい。もう一度話しかけてね）", jibun);
+    });
+  }
+  // ================= 呼ぶと寄って来る・なでなで =================
+  function hitoNoNa(m) { return m.namae.replace(/(ちゃん|くん|さん)$/, ""); }
+  // 呼びかけの字をそろえる：ひらがな→カタカナ／伸ばす音（ー〜~っ・小さいァィゥェォ）を消す／前の字と同じ母音のくり返し（ちゃあ・がああ）を消す
+  var BOIN = { a: "アカサタナハマヤラワガザダバパャ", i: "イキシチニヒミリギジヂビピ", u: "ウクスツヌフムユルグズヅブプュ", e: "エケセテネヘメレゲゼデベペ", o: "オコソトノホモヨロヲゴゾドボポョ" };
+  function boinNo(c) { for (var b in BOIN) if (BOIN[b].indexOf(c) >= 0) return b; return ""; }
+  function soroeru(s) {
+    s = s.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); }).replace(/[ー〜~～\-－ッァィゥェォ\s　]/g, "");
+    var o = "";
+    for (var i = 0; i < s.length; i++) { var c = s[i], v = "アイウエオ".indexOf(c); if (v >= 0 && o && boinNo(o[o.length - 1]) === "aiueo"[v]) continue; o += c; }
+    return o;
+  }
+  var YOBINA = { ao: ["青"] };                        // 声の字起こしで漢字になった時の名前
+  function yobikake(k) {                             // 呼びかけを見つける：名前で始まる（＝その子に言っている）。伸ばしても・ひらがなでもよい
+    var s = soroeru(k).replace(/^(ネエ|ネ|オイ)[、,!！。]*/, "");
+    for (var i = 0; i < MURABITO.length; i++) {
+      var q = MURABITO[i], nana = [q.namae, hitoNoNa(q)].concat(YOBINA[q.id] || []).map(soroeru).filter(Boolean).sort(function (a, b) { return b.length - a.length; });
+      var na = nana.filter(function (n) { return s.indexOf(n) === 0; })[0]; if (!na) continue;
+      var nokori = s.slice(na.length).replace(/^(チャン|クン|サン)/, "");
+      var dake = !nokori.replace(/[、,。.!！?？・…]|オイデヨ?|コチ(ニ)?(来テ|来て|キテ|オイデ)?|来テ|来て|キテ|オイ|ネエ/g, "");
+      if (nokori && !dake && !/^[、,。.!！?？・…]/.test(nokori)) continue;              // 「アオちゃんと…」は呼びかけでない（声の字起こしは「、」が無いので、おいで等だけなら呼びかけ）
+      return { m: q, dake: dake };
+    }
+    return null;
+  }
+  function yoru(m) {                                 // 呼ばれた子：足を止めて、きょろきょろ
+    var now = performance.now(); m.ban++; clearInterval(m.utsuT); m.hanashichuu = false; m.fuki.classList.remove("deru"); m.atode = null;
+    aiteWoKimeru(m); erabareta(m); setJ(m, "kyoro"); m.hajime = now; m.made = now + 1250; m.kyoroSt = -1;
+    m.kyoroGo = m.michi ? function () { mura.dataset.okuYobareta = m.id; kaeru(m, true, function () { yoriHajimeru(m, performance.now()); }); } : null;   // 奥にいたら、来た道を急いで手前へ
+    mura.dataset.yobareta = m.id; mura.dataset.yoruKazu = String((+mura.dataset.yoruKazu || 0) + 1);
+  }
+  function yoriHajimeru(m, t) {                      // 手前の真ん中へ（ほかの子がいたら、その横へ）。道が無い間は横歩き
+    var saki = 0.5;
+    MURABITO.forEach(function (q) { if (q !== m && !q.michi && Math.abs(q.x - saki) < 0.14) saki = q.x + (m.x < q.x ? -0.14 : 0.14); });
+    saki = Math.max(m.haba[0], Math.min(m.haba[1], saki));
+    var tsuku = function () { m.isogu = false; m.muki = m.x < 0.5 ? 1 : -1; mura.dataset.yotta = m.id; hitokoto(m, ichigon(m, "yobu")); };
+    if (Math.abs(saki - m.x) < 0.02) return tsuku();
+    m.saki = saki; m.muki = saki > m.x ? 1 : -1; m.isogu = true; m.atode = tsuku; setJ(m, "aruku"); m.hajime = t;
+  }
+  function ichigon(m, shurui) {                      // 決まった一言を選ぶ（前と同じのは続けない）
+    var L = (SHIGUSA[m.id] && SHIGUSA[m.id][shurui]) || (SHIGUSA.ao[shurui]) || ["…"];
+    m.mae = m.mae || {}; var i = Math.floor(Math.random() * L.length);
+    if (L.length > 1 && L[i] === m.mae[shurui]) i = (i + 1) % L.length;
+    return (m.mae[shurui] = L[i]);
+  }
+  function nadeWoKiku(m, el) {                       // 押したまま、こする（行ったり来たり）＝なでる
+    el = el || m.el; var n = null;
+    el.addEventListener("pointerdown", function (ev) {
+      if (ev.button) return; m.tomaruMade = Math.max(m.tomaruMade || 0, performance.now() + 3500); n = { x: ev.clientX, y: ev.clientY, mx: 0, my: 0, ox: ev.clientX, oy: ev.clientY, kai: 0 };
+      try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    el.addEventListener("pointermove", function (ev) {
+      if (!n) return;
+      [["x", "mx", "ox", ev.clientX], ["y", "my", "oy", ev.clientY]].forEach(function (a) {
+        var d = a[3] - n[a[0]], w = d > 0 ? 1 : d < 0 ? -1 : 0; n[a[0]] = a[3];
+        if (!w) return;
+        if (w !== n[a[1]]) { if (n[a[1]] && Math.abs(a[3] - n[a[2]]) > 6) n.kai++; n[a[1]] = w; n[a[2]] = a[3]; }   // 向きが変わった＝1往復の半分
+      });
+      if (n.kai >= 2) { n.nadeta = true; n.kai = 1; if (erabuM) erabuKesu(false); naderu(m); }
+    });
+    function owari() { if (n && n.nadeta) m.nadetaAto = performance.now(); n = null; }
+    el.addEventListener("pointerup", owari); el.addEventListener("pointercancel", owari);
+  }
+  function naderu(m) {
+    if (m.matsu || koe.m === m) return false;        // 返事を考え中・声を聞いている間は、なでても止めない
+    if (seken.m && seken.m.indexOf(m) >= 0) sekenYameru();
+    tebikiKesu();
+    var now = performance.now(), aruiteru = m.joutai === "michi" || m.joutai === "aruku", hajimete = m.joutai !== "nade";   // なでたら今まで通り喜ぶ（奥の道なら、そのあと手前へ戻る）
+    m.atode = null; m.isogu = false; m.nadeMade = now + 1800; m.tomaruMade = Math.max(m.tomaruMade || 0, now + 1800 + 1500);   // なで終わって少ししたら歩き出す
+    if (aruiteru && now - (m.nadeIi || 0) > 5000) mura.dataset.nadeTomatta = m.id;
+    if (hajimete) { m.ban++; clearInterval(m.utsuT); setJ(m, "nade"); m.hajime = now; m.made = now + 1800; }
+    var h = document.createElement("span"); h.className = "haato"; h.textContent = "♥"; h.style.left = (35 + Math.random() * 30).toFixed(0) + "%";
+    m.el.appendChild(h); setTimeout(function () { h.remove(); }, 1400);
+    if (hajimete || now - (m.nadeIi || 0) > 5000) {  // 一言はなで始めと、なで続けて5秒ごと
+      m.nadeIi = now; var j = ++m.ban; m.fuki.textContent = ""; m.fuki.classList.add("deru"); shaberu(m, ichigon(m, "naderu"), j);
+    }
+    mura.dataset.nade = m.id; mura.dataset.nadeKazu = String((+mura.dataset.nadeKazu || 0) + 1);
+    return true;
+  }
+  // ================= 村人同士の世間話（6） =================
+  // ユイがしばらく何もしない時、2頭が近づいて話す（台本は裏の /sekenbanashi・待ち0）。ユイが話す・押す・なでる・呼ぶと、すぐやめる。帳面には書かない。
+  var SEKEN_SHIZUKA = 25000, SEKEN_AIDA = [35000, 60000], SEKEN_GYOU = 3400;
+  var seken = { m: null, tm: [], tsugi: 0, yui: 0, kai: 0 };
+  MURA.seken = seken;                                 // 試験が中を読む
+  function hima(q) { return !q.michi && (q.joutai === "aruku" || (q.joutai === "mate" && q.ugoki !== "neru" && q.ugoki !== "akubi")) && !q.matsu && !q.atode && koe.m !== q; }
+  function sekenYameru() {
+    seken.yui = performance.now(); seken.tsugi = Math.max(seken.tsugi, seken.yui + SEKEN_SHIZUKA);
+    if (!seken.m) return;
+    seken.tm.forEach(clearTimeout); seken.tm = [];
+    seken.m.forEach(function (q) {
+      if (q.atode) q.atode = null;
+      if (q.joutai === "hanasu" || (q.joutai === "mate" && q.made > 1e11)) { q.ban++; clearInterval(q.utsuT); q.hanashichuu = false; q.fuki.classList.remove("deru"); setJ(q, "mate"); q.ugoki = "shippo"; q.hajime = performance.now(); q.made = q.hajime + 1200; }
+    });
+    seken.m = null; mura.dataset.seken = "";
+  }
+  function sekenHajimeru() {
+    var now = performance.now(), kouho = MURABITO.filter(hima);
+    if (kouho.length < 2) { seken.tsugi = now + 8000; return; }
+    // 組むのは、すぐ隣の子どうし（間にほかの子をはさまない）。真ん中で落ち合い、0.24 離れて向き合う
+    var narabi = MURABITO.filter(function (q) { return !q.michi; }).sort(function (p, q) { return p.x - q.x; }), kumi = [];
+    for (var i = 0; i + 1 < narabi.length; i++) if (hima(narabi[i]) && hima(narabi[i + 1])) kumi.push([narabi[i], narabi[i + 1]]);
+    if (!kumi.length) { seken.tsugi = now + 8000; return; }
+    var k = kumi[Math.floor(Math.random() * kumi.length)], hidari = k[0], migi = k[1];
+    var a = Math.random() < 0.5 ? hidari : migi, b = a === hidari ? migi : hidari;
+    seken.m = [a, b]; mura.dataset.seken = a.id + "," + b.id;
+    var naka = (hidari.x + migi.x) / 2, tsukanai = 2;
+    function ochiau(q, saki) {
+      saki = Math.max(q.haba[0] - 0.1, Math.min(q.haba[1] + 0.1, saki));   // いつもの幅から少しだけ出てよい
+      var dekita = function () { q.isogu = false; setJ(q, "mate"); q.ugoki = "tatsu"; q.hajime = performance.now(); q.made = 1e12; if (--tsukanai === 0) hanasu(); };
+      q.atode = null;
+      if (Math.abs(q.x - saki) < 0.02) return dekita();
+      q.saki = saki; q.muki = saki > q.x ? 1 : -1; q.isogu = true; q.atode = dekita; setJ(q, "aruku"); q.hajime = now;
+    }
+    var pair = seken.m, kaiwa = null, tsuita = false;
+    ochiau(hidari, naka - 0.12); ochiau(migi, naka + 0.12);
+    uraNi("/sekenbanashi", { futari: [a.namae, b.namae], fukei: mura.dataset.fukei }, 8000).then(function (d) { kaiwa = d.kaiwa; if (tsuita) hanasu(); }, function () { if (seken.m === pair) { mura.dataset.sekenAyamari = "1"; sekenYameru(); } });
+    function hanasu() {
+      tsuita = true; if (seken.m !== pair || !kaiwa) return;
+      var nakama = {}; pair.forEach(function (q) { nakama[q.namae] = q; });
+      kaiwa.forEach(function (g, i) {
+        seken.tm.push(setTimeout(function () {
+          if (seken.m !== pair) return;
+          var q = nakama[g.mura] || pair[i % 2], aite = q === pair[0] ? pair[1] : pair[0];
+          q.muki = aite.x > q.x ? 1 : -1; aite.muki = q.x > aite.x ? 1 : -1;               // 向き合う
+          aite.fuki.classList.remove("deru");
+          hitokoto(q, g.kotoba); q.made = performance.now() + 1e12;                        // 終わるまで座って話す
+          mura.dataset.sekenGyou = String(i + 1);
+        }, i * SEKEN_GYOU));
+      });
+      seken.tm.push(setTimeout(function () {
+        if (seken.m !== pair) return;
+        pair.forEach(function (q) { q.fuki.classList.remove("deru"); setJ(q, "mate"); q.ugoki = "shippo"; q.hajime = performance.now(); q.made = q.hajime + 1500; });
+        seken.m = null; mura.dataset.seken = ""; seken.kai++; mura.dataset.sekenKai = String(seken.kai);
+        seken.tsugi = performance.now() + SEKEN_AIDA[0] + Math.random() * (SEKEN_AIDA[1] - SEKEN_AIDA[0]);
+      }, kaiwa.length * SEKEN_GYOU + 1500));
+    }
+  }
+  function sekenMiru() {
+    var now = performance.now();
+    if (!seken.m && now > seken.tsugi && now - seken.yui > SEKEN_SHIZUKA && !MURABITO.some(function (q) { return q.matsu || q.joutai === "hanasu" || q.joutai === "nade" || q.joutai === "kyoro"; })) sekenHajimeru();
+  }
+  // ================= 風景が変わったら、ほかの2頭も一緒に喜ぶ（6の2） =================
+  function iwau(id, m) {                             // 話しかけた子は返事を考える。ほかの子は相手の方を向いて跳ねて、1頭ずつ決まった一言（しぐさの一言.json の fukei_<風景>）
+    var now = performance.now(), n = 0;
+    MURABITO.forEach(function (q) {
+      if (q === m || q.matsu || koe.m === q) return;
+      var i = n++; q.atode = null; q.isogu = false; q.ban++; clearInterval(q.utsuT); q.hanashichuu = false; q.fuki.classList.remove("deru");
+      q.muki = m.x > q.x ? 1 : -1; setJ(q, "yorokobu"); q.hajime = now; q.made = 1e12;
+      var L = SHIGUSA[q.id] && SHIGUSA[q.id]["fukei_" + id], jibun = q.ban;
+      setTimeout(function () {
+        if (q.ban !== jibun) return;
+        if (L && L.length) { q.ty = 0; pose(q, "suwaru"); hitokoto(q, ichigon(q, "fukei_" + id)); mura.dataset.iwaiJi = String((+mura.dataset.iwaiJi || 0) + 1); }
+        else { setJ(q, "mate"); q.ugoki = "shippo"; q.hajime = performance.now(); q.made = q.hajime + 1500; }
+      }, 1300 + i * 1500);
+    });
+    mura.dataset.iwai = id;
+  }
+  // ================= 「みんな」に話しかける（6の3） =================
+  function minnaNi(kotoba) {
+    var now = performance.now(), id = sagasu(kotoba);
+    if (id && FUKEI[id].shurui !== "omoide") fukei(id); else if (/戻して|もどして|いつもの村/.test(kotoba)) fukei("hare");
+    aiteWoKimeru(null); mura.dataset.minna = "matsu"; hitoriOku.isshoMade = now + 25000;
+    MURABITO.forEach(function (q) {
+      q.atode = null; q.isogu = false; q.ban++; clearInterval(q.utsuT); q.hanashichuu = false; q.matsu = true; q.matsuHajime = now;
+      q.muki = q.x < 0.5 ? 1 : -1; setJ(q, "kangaeru"); q.hajime = now; q.made = now + 600000;
+      q.fuki.innerHTML = '<b class="ten"></b><b class="ten"></b><b class="ten"></b>'; q.fuki.classList.add("deru"); oku(q);
+    });
+    var ban = MURABITO.map(function (q) { return q.ban; });
+    function owaru(q, i, ji, ato) {
+      if (q.ban !== ban[i]) { q.matsu = false; return; }
+      shaberu(q, ji, q.ban); if (ato) q.seiriSuru = mura.dataset.ura === "1";
+    }
+    function yasumu(q) { q.matsu = false; q.fuki.classList.remove("deru"); setJ(q, "mate"); q.ugoki = "shippo"; q.hajime = performance.now(); q.made = q.hajime + 1500; }
+    uraNi("/hanasu_minna", { hitokoto: kotoba }, URA_MATSU).then(function (d) {
+      mura.dataset.ura = "1"; mura.dataset.minna = String(d.henji.length);
+      var nakama = {}, deta = [], toki = 0, mae = null;
+      MURABITO.forEach(function (q, i) { nakama[q.namae] = i; });
+      d.henji.forEach(function (g, k) {                // 1頭ずつ順に答える。読み終わる頃に次の子へ（前の吹き出しは閉じる）
+        var i = nakama[g.mura]; if (i === undefined) return; deta.push(i);
+        var maeNoKo = mae; mae = MURABITO[i];
+        setTimeout(function () {
+          if (maeNoKo && maeNoKo.ban === ban[MURABITO.indexOf(maeNoKo)] && !maeNoKo.hanashichuu) yasumu(maeNoKo);
+          owaru(MURABITO[i], i, g.kotoba, k === d.henji.length - 1);
+        }, toki);
+        toki += Math.max(2600, g.kotoba.length * 45 + 1900);
+      });
+      MURABITO.forEach(function (q, i) { if (deta.indexOf(i) < 0) yasumu(q); });
+    }, function () {
+      mura.dataset.ura = "0"; mura.dataset.minna = "dame";
+      MURABITO.forEach(function (q, i) { if (i) yasumu(q); });
+      owaru(MURABITO[0], 0, "（いま、みんなの返事ができないみたい。もう一度話しかけてね）", false);
+    });
+  }
+  MURA.naderu = function (id) { var m = MURABITO.filter(function (q) { return q.id === id; })[0]; return m ? naderu(m) : false; };
+  if (/^https?:$/.test(location.protocol)) fetch("道具/" + encodeURIComponent("しぐさの一言") + ".json").then(function (r) { return r.json(); }).then(function (d) {
+    ["ao", "tiger", "zebra"].forEach(function (id) { if (d[id]) SHIGUSA[id] = d[id]; });
+    mura.dataset.shigusa = "1";
+  }).catch(function () { mura.dataset.shigusa = "0"; });
+  MURA.iu = function (kotoba, id) { iu(kotoba, MURABITO.filter(function (q) { return q.id === id; })[0]); };
+
+  // ================= 行列・出迎え・覚えた事 =================
+  var sawatta = false, matteT = 0;
+  function chottoMatte() {                           // 「ちょっと待って」：考えている子が小さく首をふる＋下に一言
+    mura.dataset.kotowari = String(+mura.dataset.kotowari + 1);
+    MURABITO.forEach(function (q) { if (q.matsu) q.matte = performance.now() + 700; });
+    if (!koe.m) { setMic("matsu", "いま考え中。返事のあとで話しかけてね"); clearTimeout(matteT); matteT = setTimeout(function () { if (mura.dataset.mic === "matsu") setMic(""); }, 1800); }
+  }
+  function uraNi(michi, okuri, matsu) {              // 声の係ごしに裏へ聞く（遅い・止まっている時は reject）
+    if (aizu && aizu.ura === "nashi") return Promise.reject(new Error("ura=nashi"));   // 試し用：裏へ一切聞かない（「みんな、…」が裏の帳面に書いていた 12/16）
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, matsu);
+    return fetch(/^https?:$/.test(location.protocol) ? michi : "http://127.0.0.1:8781" + michi,
+                 { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(okuri || {}), signal: ac ? ac.signal : undefined })
+      .then(function (r) { return r.json(); }).then(function (d) { clearTimeout(tm); if (!d || d.ok === false) throw new Error("断り"); return d; }, function (x) { clearTimeout(tm); throw x; });
+  }
+  function muraNoNa(na) { return MURABITO.filter(function (q) { return q.namae === na || q.id === na; })[0]; }
+  // ---- 出迎え：開いた時、1頭が寄って来て一言。裏が遅い（8秒）・止まっている・もう話しかけられた時は、出迎えなしで普通に始まる ----
+  var demukaeKo = null;
+  function demukae() {
+    var n = 0, kara = MURABITO.filter(function (q) { return q.id === aizu.kara; })[0];
+    if (!kara) try { n = (+localStorage.getItem("mura_demukae") || 0); localStorage.setItem("mura_demukae", String(n + 1)); } catch (e) {}
+    var m = kara || MURABITO[n % MURABITO.length]; demukaeKo = m; setTimeout(function () { if (demukaeKo === m) demukaeKo = null; }, 30000);                           // 図鑑から来た子は、その子が出迎える                                   // 出迎える子は順番（開くたびに次の子）。新しく覚えた事を使うかは裏が決める
+    uraNi("/demukae", { mura: m.namae }, DEMUKAE_MATSU).then(function (d) {
+      if (!d.ji || sawatta) return;
+      var saki = Math.min(m.haba[1], Math.max(m.haba[0], 0.5));              // 自分の場所の中で、真ん中寄りへ寄って来る
+      function iu1() {
+        if (sawatta) return; m.isogu = false; aiteWoKimeru(m); mura.dataset.demukae = m.id; hitokoto(m, d.ji);
+        MURABITO.forEach(function (q) { if (q !== m && !q.hanashichuu) q.muki = q.x < m.x ? 1 : -1; });   // ほかの2頭も、来た子のほうを向く
+      }
+      if (m.kaiire) { m.kaiireAto = iu1; return; }                            // 図鑑から歩いて入って来る途中：着いてから言う
+      // 出迎えを強く（6の1）：ユイが来たのに気づいて、きょろきょろ → 急いで寄って来て、前の話の続きを言う
+      var now = performance.now(); clearInterval(m.utsuT); m.atode = null;
+      mura.dataset.demukaeKyoro = m.id; setJ(m, "kyoro"); m.hajime = now; m.made = now + 1250; m.kyoroSt = -1;
+      m.kyoroGo = function (t2) {
+        if (sawatta) { setJ(m, "mate"); m.hajime = t2; m.made = t2 + 1500; return; }
+        if (Math.abs(saki - m.x) < 0.02) return iu1();
+        m.saki = saki; m.muki = saki > m.x ? 1 : -1; m.isogu = true; setJ(m, "aruku"); m.hajime = t2; m.atode = iu1;
+      };
+    }).catch(function () {});
+  }
+  // ---- 村人をむかえる（村人をむかえる.html から）：写真から作った立ち姿でアオちゃんが登場し直す。
+  //      作れなかった時（kari）は前からある絵で登場し、隅に小さく正直に出す。話す相手（裏）はいつものアオちゃんのまま ----
+  // 図鑑のカードから抜け出して来た子：村の端から歩いて入って来る（新しく迎えた子なら、その絵で立つ）
+  function karaKuru(id, hashi, e) {
+    var m = MURABITO.filter(function (q) { return q.id === id; })[0]; if (!m) return;
+    if (/^mukae_[0-9_]+\.png$/.test(e || "")) m.e[""].tatsu.src = "絵/mukae/" + e;
+    var hidari = hashi ? hashi !== "migi" : (m.haba[0] + m.haba[1]) / 2 < 0.5;
+    m.x = hidari ? -0.12 : 1.12; m.saki = (m.haba[0] + m.haba[1]) / 2; m.muki = hidari ? 1 : -1; m.kaiire = true;
+    mura.dataset.kara = id; setJ(m, "aruku"); m.isogu = false;
+    m.atode = function () {
+      m.kaiire = false; mura.dataset.karaTsuita = id; var t = performance.now();
+      if (m.kaiireAto) { var f = m.kaiireAto; m.kaiireAto = null; f(); } else { mateWoHajimeru(m, t, "tatsu"); m.made = t + 2500; }
+    };
+    try { history.replaceState(null, "", location.pathname + "#hairu=1"); } catch (x) {}   // 開き直しても、もう一度は歩いて来ない
+  }
+  function mukaeru(e, na) {
+    var m = MURABITO.filter(function (q) { return q.id === "ao"; })[0]; if (!m) return;
+    var atarashii = /^mukae_[0-9_]+\.png$/.test(e);
+    mura.dataset.mukae = atarashii ? e : "kari";
+    if (atarashii) m.e[""].tatsu.src = "絵/mukae/" + e;              // 立つ絵だけ入れ替える（ほかのポーズは前からある絵）
+    if (na && na !== m.namae) m.el.querySelector(".namae").textContent = na;
+    var sumi = document.getElementById("mukae-sumi");
+    if (!atarashii) { sumi.textContent = "絵を作れなかったので、前に作った絵で来ています"; sumi.style.display = "block"; }
+    m.x = -0.1; m.saki = Math.max(m.haba[0], 0.16); m.muki = 1; setJ(m, "aruku");
+    m.atode = function () {
+      var t = performance.now(); m.el.classList.add("kita"); aiteWoKimeru(m);
+      mateWoHajimeru(m, t, "tatsu"); m.made = t + 1e9;                   // まず立ち姿を見せる
+      setTimeout(function () { if (!sawatta) hitokoto(m, "はじめまして！" + (na || m.namae) + "だよ。きょうから、この村でくらすね。"); }, 2200);
+      setTimeout(function () { m.el.classList.remove("kita"); }, 5000);
+    };
+    try { history.replaceState(null, "", location.pathname); } catch (x) {}   // 開き直しても、もう一度は来ない
+  }
+  // ---- 覚えた事：話し終わって少し後に /seiri。新しく覚えた事があれば札を数秒。帳面を開くと一覧 ----
+  var DEMUKAE_MATSU = 25000;                         // 出迎えを待つ長さ。これより遅ければ出迎えなし
+  var oboeta = [], seirichuu = false, seiriMata = false, saigoNoAite = "";
+  try { oboeta = JSON.parse(localStorage.getItem("mura_oboeta") || "[]"); if (!Array.isArray(oboeta)) oboeta = []; } catch (e) { oboeta = []; }   // 帳面は開き直しても残る（この Mac の中だけ）
+  var kyouNoHi = (function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })();
+  var fudaTachi = document.getElementById("fuda-tachi"), chBtn = document.getElementById("choumen-btn"), chMado = document.getElementById("choumen");
+  function hiNoIikata(h) { var k = /^(\d{4})-(\d\d)-(\d\d)/.exec(h || ""); return k ? (+k[2]) + "月" + (+k[3]) + "日" : (h || ""); }
+  function fudaWoDasu(x) {
+    var el = document.createElement("div"), b = document.createElement("b"); el.className = "fuda";
+    b.textContent = (x.mura ? x.mura + "が覚えた事" : "覚えた事"); el.appendChild(b); el.appendChild(document.createTextNode(x.ji));
+    fudaTachi.appendChild(el); void el.offsetWidth; el.classList.add("deru");
+    setTimeout(function () { el.classList.remove("deru"); setTimeout(function () { el.remove(); }, 500); }, 7000);
+  }
+  function choumenWoKaku(atarashii) {
+    var ul = document.getElementById("choumen-narabi"); ul.textContent = "";
+    document.getElementById("choumen-kazu").textContent = String(oboeta.length); mura.dataset.oboeta = String(oboeta.length);
+    if (!oboeta.length) { var k = document.createElement("li"); k.className = "kara"; k.textContent = "まだ何も書かれていません。村人に話しかけると、話した事を村人が覚えて、ここに書きます。"; ul.appendChild(k); return; }
+    var shin = (atarashii || []).map(function (x) { return x.mura + "|" + x.ji; });
+    oboeta.slice().reverse().forEach(function (x) {                          // 新しい物が上
+      var li = document.createElement("li"), b = document.createElement("b");
+      b.textContent = [hiNoIikata(x.hi), x.mura].filter(Boolean).join("　"); if (b.textContent) li.appendChild(b);
+      li.appendChild(document.createTextNode(x.ji)); if (shin.indexOf(x.mura + "|" + x.ji) >= 0) li.className = "atarashii"; ul.appendChild(li);
+    });
+  }
+  // ---- 9 思い出アルバム：裏の思い出（声の係の /arubamu で読むだけ）＋この村で覚えた事（帳面）を、新しい日が上に並べる ----
+  var arubamuEl = document.getElementById("arubamu"), arubamuKen = [];
+  // きょう話した事（まだ整理の前）：話したらすぐアルバムの上の段に出る。整理が済んだら消えて、覚えた事は下の思い出へ入る（この Mac の中だけ）
+  var mada = [], seiriKara = 0;
+  try { mada = JSON.parse(localStorage.getItem("mura_mada") || "[]").filter(function (x) { return x && x.hi === kyouNoHi; }); } catch (e) { mada = []; }
+  function madaWoMiseru() {
+    try { localStorage.setItem("mura_mada", JSON.stringify(mada.slice(-50))); } catch (e) {}
+    document.getElementById("arubamu-mada").textContent = mada.length ? String(mada.length) : ""; mura.dataset.mada = String(mada.length);
+    if (arubamuEl.classList.contains("deru")) arubamuWoKaku(arubamuKen);
+  }
+  function hanashitaWoKaku(ji, dare) {
+    mada.push({ ji: ji, mura: dare, hi: kyouNoHi, t: Date.now() }); madaWoMiseru();
+    var b = document.getElementById("arubamu-btn"); b.classList.remove("fueta"); void b.offsetWidth; b.classList.add("fueta");
+  }
+  MURA.mada = function () { return mada.slice(); };
+  MURA.oboetaTameshi = function (l) { oboeta = l || []; arubamuWoKaku(arubamuKen); };   // 試し用：ブラウザの写しを差し替える（保存はしない）
+  madaWoMiseru();
+  function arubamuWoKaku(ken) {
+    arubamuKen = ken || [];
+    var nakami = {}, naka = document.getElementById("arubamu-naka"); naka.textContent = "";
+    if (mada.length) {                                                         // 上の段：きょう話した事（まだ整理の前）
+      var ky = document.createElement("div"), h3 = document.createElement("h3"), ul0 = document.createElement("ul"); ky.className = "kyou";
+      h3.textContent = "きょう話した事"; var sm = document.createElement("small"); sm.textContent = seirichuu ? "村人が整理しています…" : "まだ整理の前。あとで村人が覚えて、下の思い出に入ります"; h3.appendChild(sm); ky.appendChild(h3);
+      mada.slice().reverse().forEach(function (x) { var li = document.createElement("li"); li.textContent = "ユイ → " + x.mura + "「" + x.ji + "」"; ul0.appendChild(li); });
+      ky.appendChild(ul0); naka.appendChild(ky);
+    }
+    (ken || []).forEach(function (x) { if (x.ji) nakami[x.ji] = { hi: x.hi, ji: x.ji, dare: "ユイ", fid: x.fid }; });
+    // この村で覚えた事（ブラウザの中の写し）は、誰が覚えたかの名前にだけ使う。裏の思い出に無い行は出さない
+    // （裏で戻した行がブラウザに残ってアルバムに出た：12/16 18:40 統括の窓「部活でソロを褒められた」）。裏が読めない時だけ写しを出す
+    var uraAri = (ken || []).length > 0;
+    oboeta.forEach(function (x) { if (!x.ji) return; if (nakami[x.ji]) nakami[x.ji].dare = x.mura || nakami[x.ji].dare; else if (!uraAri) nakami[x.ji] = { hi: x.hi || kyouNoHi, ji: x.ji, dare: x.mura || "ユイ" }; });
+    var e = {};                                                                // 思い出の絵：絵/一覧.js の shurui omoide の fids から
+    Object.keys(FUKEI).forEach(function (id) { var f = FUKEI[id]; if (f.shurui === "omoide") (f.fids || []).forEach(function (fid) { e[fid] = f; }); });
+    var hibi = {}, zen = Object.keys(nakami).map(function (k) { return nakami[k]; });
+    zen.forEach(function (x) { (hibi[x.hi] = hibi[x.hi] || []).push(x); });
+    var shin = zen.filter(function (x) { return x.hi === kyouNoHi; }).length;
+    document.getElementById("arubamu-kazu").textContent = String(zen.length);
+    var sh = document.getElementById("arubamu-shin"); sh.hidden = !shin; sh.textContent = "きょう新しく " + shin + " こ";
+    mura.dataset.arubamu = String(zen.length); mura.dataset.arubamuShin = String(shin);
+    if (!zen.length) { var k = document.createElement("div"); k.className = "kara"; k.textContent = "まだ思い出はありません。村人に話しかけると、ここにたまっていきます。"; naka.appendChild(k); return; }
+    Object.keys(hibi).sort().reverse().forEach(function (h) {
+      var d = document.createElement("div"), b = document.createElement("b"), ul = document.createElement("ul"), f = null; d.className = "hi";
+      b.textContent = hiNoIikata(h); d.appendChild(b);
+      hibi[h].slice().reverse().forEach(function (x) {
+        var li = document.createElement("li"), i = document.createElement("i"); i.textContent = x.dare; li.appendChild(i);
+        li.appendChild(document.createTextNode(x.ji)); if (x.hi === kyouNoHi) li.className = "atarashii"; ul.appendChild(li);
+        if (!f && x.fid && e[x.fid]) f = e[x.fid];
+      });
+      d.appendChild(ul);
+      if (f) { var im = document.createElement("img"); im.src = f.e; im.alt = f.midashi || ""; im.loading = "lazy"; d.appendChild(im); }
+      naka.appendChild(d);
+    });
+  }
+  function arubamuWoHiraku() {
+    arubamuEl.classList.add("deru"); mura.dataset.arubamuHiraku = "1"; arubamuWoKaku(arubamuKen);
+    var michi = "/arubamu";
+    fetch(/^https?:$/.test(location.protocol) ? michi : "http://127.0.0.1:8781" + michi).then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok) arubamuWoKaku(d.ken); }).catch(function () {});
+  }
+  function arubamuWoTojiru() { arubamuEl.classList.remove("deru"); delete mura.dataset.arubamuHiraku; }
+  document.getElementById("arubamu-btn").addEventListener("click", function () { if (arubamuEl.classList.contains("deru")) arubamuWoTojiru(); else arubamuWoHiraku(); });
+  document.getElementById("arubamu-tojiru").addEventListener("click", arubamuWoTojiru);
+  MURA.arubamu = arubamuWoHiraku; MURA.arubamuTojiru = arubamuWoTojiru;
+  function seiri() {
+    if (seirichuu) { seiriMata = true; return; }     // 書いている途中にまた話した分は、終わってからもう一度
+    seirichuu = true; seiriMata = false; mura.dataset.seiri = "chuu"; seiriKara = mada.length; madaWoMiseru();
+    uraNi("/seiri", {}, 150000).then(function (d) {
+      var at = (d.atarashii || []).map(function (x) { return { mura: x.mura || saigoNoAite, hi: x.hi || kyouNoHi, ji: x.ji }; });   // 裏は村人を分けずに覚えるので、札には話した相手の名前を出す
+      if (d.ichiran && d.ichiran.length) oboeta = d.ichiran;
+      else at.forEach(function (x) { if (!oboeta.some(function (o) { return o.mura === x.mura && o.ji === x.ji; })) oboeta.push(x); });
+      at.slice(0, 3).forEach(function (x, i) { setTimeout(function () { fudaWoDasu(x); }, i * 1300); });
+      if (at.length) { mura.dataset.atarashii = String(+mura.dataset.atarashii + at.length); chBtn.classList.remove("fueta"); void chBtn.offsetWidth; chBtn.classList.add("fueta"); }
+      try { localStorage.setItem("mura_oboeta", JSON.stringify(oboeta.slice(-200))); } catch (e) {}
+      choumenWoKaku(at);
+      mada = mada.slice(seiriKara); seiriKara = 0;                              // 整理が済んだ分は、上の段から下の思い出へ
+    }).catch(function () {}).then(function () { seirichuu = false; mura.dataset.seiri = ""; madaWoMiseru(); if (seiriMata) seiri(); });
+  }
+  MURA.seiri = seiri; MURA.demukae = demukae;
+  function choumenWoAkeru(akeru) { chMado.classList.toggle("deru", akeru); chBtn.setAttribute("aria-expanded", akeru ? "true" : "false"); if (akeru) { choumenWoKaku(); if (!MURABITO.some(function (q) { return q.matsu; })) seiri(); } }
+  chBtn.addEventListener("click", function () { choumenWoAkeru(!chMado.classList.contains("deru")); });
+  document.getElementById("choumen-tojiru").addEventListener("click", function () { choumenWoAkeru(false); });
+
+  // ================= 村人を押す → 声で話す =================
+  // 押す → その子が相手に決まってこちらを向く → マイクが入る → 話し終わる（少し黙る）と、声を手元の「声の係」へ渡す
+  // → 係が AmiVoice で字にして返す → その字を MURA.henji へ。鍵は画面に無い（係だけが持つ）。
+  var KOE_NO_KUCHI = /^https?:$/.test(location.protocol) ? "/koe" : "http://127.0.0.1:8781/koe";
+  var micEl = document.getElementById("mic"), micJi = document.getElementById("mic-ji"), micHakari = document.getElementById("mic-hakari"), kikoetaEl = document.getElementById("kikoeta");
+  var koe = { m: null };
+  function aiteWoKimeru(m) {
+    MURA.aite = m; mura.dataset.aite = m ? m.id : "";
+    MURABITO.forEach(function (q) { q.el.classList.toggle("aite", q === m); });
+    if (m) utsusu(m);
+    ran.placeholder = kotobaNoAite().namae + "に話す…";
+  }
+  function setMic(j, wake) { mura.dataset.mic = j; mura.dataset.micWake = wake || ""; micJi.textContent = wake || ""; }
+  function kiku(m) {                                 // 足を止めて、首をかしげて聞く
+    m = m || omote();
+    if (m.joutai === "hanasu" || m.joutai === "yorokobu") return;
+    if (m.joutai !== "kiku") { setJ(m, "kiku"); m.hajime = performance.now(); pose(m, "kashige"); }
+    m.made = performance.now() + 4000;
+  }
+  MURA.kiku = function () { kiku(); };
+  function osu(m) {
+    sawatta = true;
+    if (MURABITO.some(function (q) { return q.matsu; })) { chottoMatte(); return; }
+    if (koe.m === m) { koe.owari && koe.owari(); return; }             // 聞いている子をもう一度押す＝話し終わり
+    if (koe.m) koeWoYameru();
+    if (m.joutai === "mate" && m.ugoki === "neru") { okosu(m); return; }   // 寝ている子を押す＝起こす（7）
+    sekenYameru();
+    aiteWoKimeru(m); erabareta(m); m.atode = null; m.isogu = false;
+    clearInterval(m.utsuT); m.hanashichuu = false; m.ban++; m.fuki.classList.remove("deru");
+    setJ(m, "kiku"); m.hajime = performance.now(); pose(m, "kashige"); m.made = performance.now() + 600000;
+    koeWoHajimeru(m);
+  }
+  // ---- 押した子が振り向いて「なでる」「話す」を出す（初めての人が、押していきなりマイクの窓に出会わないように）。3秒さわらなければ静かに消える ----
+  var ERABU_MS = 3000, erabuEl = document.getElementById("erabu"), erabuM = null, erabuT = 0;
+  // ---- 最初の10秒の手引き：入って3秒・出迎えの一言が終わって吹き出しが無い時に8秒だけ。一度さわったら、その回はもう出さない ----
+  var TEBIKI_MS = 8000, tebiki = { deta: false, owari: false };
+  function tebikiKesu() { var e = document.getElementById("tebiki"); tebiki.owari = true; if (e && e.classList.contains("deru")) { e.classList.remove("deru"); mura.dataset.tebiki = "kieta"; } }
+  function tebikiWoMiru() {
+    if (tebiki.owari || tebiki.deta) return;
+    var now = performance.now(); if (now > 30000) { tebiki.owari = true; return; }                     // 出迎えが長引いたら出さない
+    if (sawatta) { tebiki.owari = true; return; }
+    if (now < 3000 || document.querySelector(".fukidashi.deru") || MURABITO.some(function (q) { return q.matsu || q.hanashichuu; }) || mura.dataset.shiki !== undefined) return;
+    tebiki.deta = true; var e = document.getElementById("tebiki"); e.classList.add("deru"); mura.dataset.tebiki = "deta";
+    setTimeout(function () { if (e.classList.contains("deru")) { e.classList.remove("deru"); mura.dataset.tebiki = "owari"; } tebiki.owari = true; }, TEBIKI_MS);
+  }
+  function erabuKesu(kieta) {
+    if (!erabuM) return; clearTimeout(erabuT); erabuEl.classList.remove("deru"); var m = erabuM; erabuM = null; delete mura.dataset.erabu;
+    if (kieta) { mura.dataset.erabuKieta = String((+mura.dataset.erabuKieta || 0) + 1); if (m.joutai === "mate" && m.ugoki === "furimuku") m.made = performance.now() + 300; }   // 村人の動きは止めっぱなしにしない
+  }
+  function erabu(m) {
+    sawatta = true; tebikiKesu();
+    if (MURABITO.some(function (q) { return q.matsu; })) { chottoMatte(); return; }
+    if (koe.m || (m.joutai === "mate" && m.ugoki === "neru")) { erabuKesu(false); osu(m); return; }   // 聞いている間・寝ている子は今まで通り
+    if (erabuM === m) { erabuKesu(true); return; }
+    erabuKesu(false); sekenYameru(); aiteWoKimeru(m); erabareta(m);
+    var now = performance.now(); m.atode = null; m.isogu = false;
+    m.tomaruMade = Math.max(m.tomaruMade || 0, now + ERABU_MS + 400);                  // 札が出ている間は歩かない（道の途中でも）
+    if (!m.hanashichuu && m.joutai !== "nade" && m.joutai !== "michi" && m.joutai !== "aruku") { setJ(m, "mate"); m.ugoki = "furimuku"; m.hajime = now; m.made = now + ERABU_MS + 400; }
+    var b = (m.el.offsetParent || mura).getBoundingClientRect(), r = m.el.getBoundingClientRect();   // 村人と同じ入れ物（舞台）の大きさで置く
+    erabuEl.style.left = ((r.left + r.width / 2 - b.left) / b.width * 100).toFixed(2) + "%";
+    erabuEl.style.top = (Math.max(8, (r.top + r.height * (m.michi ? 0.35 : 0.18) - b.top) / b.height * 100)).toFixed(2) + "%";
+    erabuM = m; mura.dataset.erabu = m.id; mura.dataset.erabuKai = String((+mura.dataset.erabuKai || 0) + 1);
+    erabuEl.classList.remove("deru"); void erabuEl.offsetWidth; erabuEl.classList.add("deru");
+    erabuT = setTimeout(function () { erabuKesu(true); }, ERABU_MS);
+  }
+  erabuEl.querySelector(".nade").addEventListener("click", function (ev) { ev.stopPropagation(); var m = erabuM; erabuKesu(false); if (m) { naderu(m); setTimeout(function () { naderu(m); }, 400); setTimeout(function () { naderu(m); }, 800); } });   // ♥を3つ（2秒ほど見える）
+  erabuEl.querySelector(".hanasu").addEventListener("click", function (ev) { ev.stopPropagation(); var m = erabuM; erabuKesu(false); if (m) osu(m); });
+  erabuEl.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  MURA.erabu = function (id) { var m = MURABITO.filter(function (q) { return q.id === id; })[0]; if (m) erabu(m); };
+  MURA.osu = function (id) { var m = MURABITO.filter(function (q) { return q.id === id; })[0]; if (m) osu(m); };
+  function dame(m, wake, hitokotoJi) {
+    koeWoYameru(); setMic("dame", wake);
+    hitokoto(m, hitokotoJi || "（マイクが使えないみたい。下の欄に文字で話しかけてね）");
+    setTimeout(function () { if (mura.dataset.mic === "dame") setMic(""); }, 6000);
+  }
+  function koeWoYameru() {
+    if (koe.proc) { try { koe.proc.disconnect(); koe.src.disconnect(); } catch (e) {} koe.proc.onaudioprocess = null; }
+    if (koe.stream) koe.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (koe.ctx) { try { koe.ctx.close(); } catch (e) {} }
+    koe = { m: null };
+  }
+  function wavNiSuru(kakera, rate) {                 // 16kHz・1ch・16bit の WAV にする（どのブラウザでも同じ形）
+    var n = 0; kakera.forEach(function (k) { n += k.length; });
+    var zen = new Float32Array(n), o = 0; kakera.forEach(function (k) { zen.set(k, o); o += k.length; });
+    var hi = rate / 16000, N = Math.floor(n / hi), buf = new ArrayBuffer(44 + N * 2), v = new DataView(buf);
+    function ji(p, s) { for (var i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); }
+    ji(0, "RIFF"); v.setUint32(4, 36 + N * 2, true); ji(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ji(36, "data"); v.setUint32(40, N * 2, true);
+    for (var i = 0; i < N; i++) {
+      var a = Math.floor(i * hi), b = Math.min(n, Math.floor((i + 1) * hi)), s = 0;
+      for (var j = a; j < b; j++) s += zen[j];
+      s = Math.max(-1, Math.min(1, s / Math.max(1, b - a))); v.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true);
+    }
+    return new Blob([buf], { type: "audio/wav" });
+  }
+  function koeWoHajimeru(m) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return dame(m, "この開き方ではマイクが使えない", "（この開き方ではマイクが使えないよ。下の欄に文字で話しかけてね）");
+    koe = { m: m }; var jibun = koe; setMic("junbi", "マイクを入れています…");
+    var AC = window.AudioContext || window.webkitAudioContext, ctx = null;   // iPhoneのSafariは、押したその場で作って起こさないと音が取れない（12/17）
+    try { ctx = new AC(); koe.ctx = ctx; if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
+    navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
+      if (koe !== jibun) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      if (!ctx || ctx.state === "closed") ctx = new AC();
+      var src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
+      var kakera = [], hajime = performance.now(), hanashita = false, saigo = 0, yuka = 0, yukaN = 0, owatta = false, saidai = 0;
+      koe.stream = stream; koe.ctx = ctx; koe.src = src; koe.proc = proc;
+      if (ctx.state === "suspended") ctx.resume();
+      function owari() {
+        if (owatta) return; owatta = true;
+        var rate = ctx.sampleRate; koeWoYameru(); micHakari.style.transform = "scaleX(0)";
+        if (!hanashita) { setMic(""); return hitokoto(m, "（聞こえなかったよ。もう一度押して話してね）"); }
+        setMic("okuru", "字にしています…"); m.made = performance.now() + 600000;
+        fetch(KOE_NO_KUCHI, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wavNiSuru(kakera, rate) })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!d.ok) return dame(m, "声の係の断り：" + (d.wake || ""), "（いま声が聞き取れないみたい。下の欄に文字で話しかけてね）");
+            setMic("");
+            if (!d.moji) return hitokoto(m, "（聞き取れなかったよ。もう一度押して話してね）");
+            mura.dataset.kikoeta = d.moji; kikoetaEl.textContent = "「" + d.moji + "」"; kikoetaEl.classList.add("deru");
+            setTimeout(function () { kikoetaEl.classList.remove("deru"); }, 7000);
+            iu(d.moji, m);
+          }, function () { dame(m, "声の係に届かない", "（声の係が動いていないみたい。下の欄に文字で話しかけてね）"); });
+      }
+      koe.owari = owari;
+      proc.onaudioprocess = function (e) {
+        if (owatta) return;
+        var d = e.inputBuffer.getChannelData(0), s = 0; kakera.push(new Float32Array(d));
+        for (var i = 0; i < d.length; i++) s += d[i] * d[i];
+        var rms = Math.sqrt(s / d.length), now = performance.now(), tatta = now - hajime;
+        if (tatta < 400) { yuka += rms; yukaN++; }                                       // 初めの0.4秒で部屋の静けさを測る
+        var shikii = Math.min(0.05, Math.max(0.012, (yukaN ? yuka / yukaN : 0) * 3));   // すぐ話し始めても聞き逃さないよう上を0.05で止める
+        if (tatta >= 400 && rms > shikii) { hanashita = true; saigo = now; }
+        micHakari.style.transform = "scaleX(" + Math.min(1, rms * 9).toFixed(2) + ")";
+        if (rms > saidai) { saidai = rms; mura.dataset.micSaidai = saidai.toFixed(3); }   // 聞こえた一番大きい音（うまく聞こえない時の手がかり）
+        if ((hanashita && now - saigo > 1300) || tatta > 15000 || (!hanashita && tatta > 7000)) owari();   // 黙って1.3秒＝話し終わり
+      };
+      src.connect(proc); proc.connect(ctx.destination);
+      setMic("kiku", m.namae + "が聞いています。話してね（もう一度押すと送る）");
+    }, function (err) {
+      if (ctx && koe !== jibun) { try { ctx.close(); } catch (e) {} }
+      if (koe !== jibun) return;
+      var kyohi = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+      dame(m, kyohi ? "マイクの許可が無い" : "マイクが見つからない", kyohi ? "（マイクの許可が要るよ。許可してから、もう一度押してね）" : undefined);
+    });
+  }
+
+  // ================= 文字で話す（話す所の欄） =================
+  var ran = document.getElementById("kotoba");
+  function okuru() {
+    var k = ran.value; if (koe.m) koeWoYameru(), setMic("");
+    if (iu(k) !== false) { ran.value = ""; if (k.trim()) yuiNoKotoba(k.trim()); }   // 待ってと言われた時は、打った字を残す
+  }
+  function yuiNoKotoba(k) {                          // 話した言葉を少しの間出す（村人が何に答えたか、見る人に分かるように）
+    kikoetaEl.textContent = "「" + k + "」"; kikoetaEl.classList.add("deru");
+    clearTimeout(yuiNoKotoba.t); yuiNoKotoba.t = setTimeout(function () { kikoetaEl.classList.remove("deru"); }, 6000);
+  }
+  document.getElementById("mic-btn").addEventListener("click", function () { osu(kotobaNoAite()); });   // 話す：いまの相手（押した村人。まだなら最初の子）に声で話す
+  document.getElementById("hanasu-btn").addEventListener("click", okuru);
+  ran.addEventListener("input", function () { if (!koe.m) kiku(kotobaNoAite()); });
+  ran.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    if (e.isComposing || e.keyCode === 229) return;   // 日本語の変換を確定するEnterでは送らない
+    e.preventDefault(); okuru();
+  });
+
+  // ================= 始める =================
+  MURABITO_NO_HYOU.forEach(murabitoWoTsukuru);
+  MURABITO.forEach(oku); aiteWoKimeru(null);
+  ichiranWoIreru();                                  // <script src="絵/一覧.js"> が先に読めていれば入る
+  setInterval(ichiranWoYomu, 20000);
+  var aizu = {};
+  decodeURIComponent(location.hash.slice(1)).split("&").forEach(function (s) { var i = s.indexOf("="); if (i > 0) aizu[s.slice(0, i)] = s.slice(i + 1); });
+  choumenWoKaku();
+  // 出迎えは、ふつうに開いた時だけ（試し用の合図が付いている時・裏へ聞かない時はしない）
+  if (aizu.hajime) { aizu.choumen = "kara"; try { localStorage.removeItem("mura_demukae"); } catch (e) {} history.replaceState(null, "", location.pathname); }   // 練習の初めから：帳面と出迎えの順番を空に（開き直しで また消えないよう、合図は外す）
+  if (aizu.choumen === "kara") { mada = []; madaWoMiseru(); oboeta = []; try { localStorage.removeItem("mura_oboeta"); } catch (e) {} choumenWoKaku(); }   // 試し用：帳面を空にして始める
+  if (aizu.ato) setTimeout(function () { iu(aizu.ato, muraNoNa(aizu.atodare)); }, parseInt(aizu.atoms, 10) || 9000);        // 試し用：出迎えの後で一言（出迎えは止めない）
+  if (aizu.ato2) setTimeout(function () { iu(aizu.ato2, muraNoNa(aizu.ato2dare || aizu.atodare)); }, parseInt(aizu.ato2ms, 10) || 40000);   // 試し用：2つ目の一言
+  if (aizu.akeru) setTimeout(function () { choumenWoAkeru(true); }, parseInt(aizu.akeru, 10));                                // 試し用：帳面を開く
+  if (aizu.demukaematsu) DEMUKAE_MATSU = parseInt(aizu.demukaematsu, 10) || DEMUKAE_MATSU;
+  var demukaeSuru = !(aizu.iu || aizu.osu || aizu.ugoki || aizu.kiku || aizu.mawasu || aizu.x || aizu.fukei || aizu.ura === "nashi" || aizu.demukae === "nashi" || aizu.mukae);
+  var tameshi = Object.keys(aizu).some(function (k) { return k !== "hajime" && k !== ""; });
+  if (!tameshi) { location.replace("はじまり.html"); return; }   // 合図なしで開いた時は、始まりの映像から（映像の「村へ行く」は 村.html#hairu=1 で戻って来る）
+  if (demukaeSuru) demukae();
+  if (aizu.fukei) fukei(aizu.fukei, true);
+  var ichi = MURABITO[0];
+  if (aizu.x) ichi.x = parseFloat(aizu.x) || ichi.x;
+  MURABITO.forEach(arukiWoHajimeru);
+  if (aizu.mukae) mukaeru(aizu.mukae, aizu.namae);
+  if (aizu.kara) karaKuru(aizu.kara, aizu.hashi, aizu.kara_e);
+  if (aizu.arubamu) setTimeout(arubamuWoHiraku, 300);         // 試し・録画用：開いてすぐアルバム
+  if (aizu.ugoki) { if (aizu.ugoki === "aruku") { ichi.saki = 5; ichi.muki = 1; } else { mateWoHajimeru(ichi, performance.now(), aizu.ugoki); ichi.made = 1e12; } }
+  if (aizu.kiku) { kiku(ichi); ichi.made = 1e12; }
+  if (aizu.koma === "timer") tsugiNoKoma = function (f) { setTimeout(function () { f(performance.now()); }, 16); };   // 試験用：画面を描かない開き方でもコマを進める
+  if (aizu.ura === "nashi") MURA.henji = kariNoHenji;
+  if (/^https?:$/.test(location.protocol) && aizu.ura !== "nashi")                   // 書き込まない道（声の係が kakanai）の時だけ、風景はAIに聞く
+    fetch("/genki").then(function (r) { return r.json(); }).then(function (d) { if (d && d.kakanai) MURA.aiFukei(true); }).catch(function () {});                                // 試し用：裏へ聞かず、仮の返事だけ
+  if (aizu.henji) MURA.henji = function () { return aizu.henji; };
+  if (aizu.iu) iu(aizu.iu);
+  if (aizu.mawasu) {                                 // 試し用：開きっぱなしで、次々に話しかけ続ける（村人も順番に）
+    var KK = ["今年のクリスマスは一緒だね", "戻して", "来週は誕生日なんだ", "こんにちは", "お花見に行きたいね", "戻して", "クリスマスだね", "おはよう"], ni = 0;
+    setInterval(function () { iu(KK[ni % KK.length], MURABITO[ni % MURABITO.length]); ni++; }, parseInt(aizu.mawasu, 10) || 2600);
+  }
+  if (aizu.shirase) {                                // 試し用：数えた値を画面の下に出す（写真で読めるように）
+    var t0 = performance.now(), koma = 0, cu = document.getElementById("chuui"); cu.style.display = "block"; cu.style.fontSize = "15px"; cu.style.color = "#fff";
+    (function kazoeru() { koma++; requestAnimationFrame(kazoeru); })();
+    setInterval(function () { var d = mura.dataset; cu.textContent = "開いて " + Math.round((performance.now() - t0) / 1000) + "秒／コマ " + koma + "／吹き出しを見た " + d.fukiMita + "／重なり " + d.kasanari + (d.kasanariWake ? "（" + d.kasanariWake + "）" : "") + "／誤り " + d.ayamari + "／返事 " + d.henjiKazu + "・待って " + d.kotowari + "・一番長い待ち " + (d.mattaSaidai / 1000).toFixed(1) + "秒／覚えた " + d.oboeta + "／裏 " + (d.ura || "-") + "／絵の一覧 " + d.ichiran; }, 500);
+  }
+  seken.tsugi = performance.now() + (aizu.seken ? parseInt(aizu.seken, 10) : SEKEN_AIDA[0]); seken.yui = aizu.seken ? -1e9 : performance.now();
+  if (aizu.seken || /^https?:$/.test(location.protocol) && !aizu.ura) setInterval(sekenMiru, aizu.seken ? 500 : 4000);   // 試し用：seken=ミリ秒 で早く始める
+  var tameshiNoOku = tameshi && !aizu.hairu && !aizu.okuhajime;
+  var tebikiOn = aizu.tebiki === "1" || (!tameshiNoOku && aizu.tebiki !== "nashi" && !aizu.okudeneru && !aizu.arubamu);   // 手引き。確かめ用 #tebiki=1／止める #tebiki=nashi
+  hitoriOku.on = aizu.hitori === "1" || (!tameshiNoOku && aizu.hitori !== "nashi" && !aizu.okudeneru);   // いつも1頭は奥。確かめ用 #hitori=1／止める #hitori=nashi
+  var tameshiNoShikiNashi = aizu.shiki === "nashi";                   // 試し用：shiki=nashi で年の字の演出を飛ばす      // 試しの合図の時は、ひとりで奥へ行かない（hairu＝ふつうに入った時は行く）
+  if (aizu.okuhajime) OKU_HAJIME = parseInt(aizu.okuhajime, 10) || 0;
+  if (aizu.okudeneru) (function matsu(n) {                            // 試し用：okudeneru=村人のid ＝開いた時から一番奥で寝ている
+    if (MICHI || n > 40) MURA.okuDeNeru(aizu.okudeneru); else setTimeout(function () { matsu(n + 1); }, 100);
+  })(0);
+  if (aizu.oku) (function matsu(n) {                                  // 試し用：oku=村人のid（okuneru=寝るミリ秒）ですぐ奥へ
+    if (MICHI || n > 40) MURA.okuIku(aizu.oku, aizu.okuneru ? parseInt(aizu.okuneru, 10) : 0); else setTimeout(function () { matsu(n + 1); }, 100);
+  })(0);
+  if (aizu.osu) MURA.osu(aizu.osu);
+  if (aizu.osu && aizu.mouichido) setTimeout(function () { MURA.osu(aizu.osu); }, parseInt(aizu.mouichido, 10));   // 試し用：少しして、もう一度押す（＝話し終わり）
+  tsugiNoKoma(ugoku);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script src="kiroku.js"></script><script src="miru.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>どうぶつ図鑑 ─ Town of Zoo</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% 0%, #34406e 0%, #1b1f33 70%); color:#fff; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif; }
+  #waku { max-width:1240px; margin:0 auto; padding:18px 24px 24px; }
+  h1 { font-size:30px; margin:0 0 4px; text-align:center; letter-spacing:.1em; }
+  #setsumei { text-align:center; color:#c9cfe8; font-size:17px; margin:0 0 16px; }
+  #narabi { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:22px; }
+  .kaado { background:#fffdf6; color:#2c2f44; border-radius:20px; overflow:hidden; box-shadow:0 8px 0 rgba(0,0,0,.3); display:flex; flex-direction:column; }
+  .midashi { background:#c7533f; color:#fff; font-size:18px; font-weight:700; padding:7px 14px; letter-spacing:.08em; }
+  .midashi b { float:right; font-family:Georgia,serif; }
+  .e { aspect-ratio:1/1; background:linear-gradient(#cfe9f7, #e8f6df 64%, #d9c59a 64%); display:flex; align-items:flex-end; justify-content:center; position:relative; }
+  .e img { width:84%; margin-bottom:5%; }
+  .e .shashin { position:absolute; left:10px; bottom:10px; width:30%; aspect-ratio:1/1; border-radius:50%; object-fit:cover; border:3px solid #fff; box-shadow:0 0 0 2px #c7533f; margin:0; }
+  dl { margin:0; padding:12px 16px 16px; display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:17px; line-height:1.5; }
+  dt { color:#8b7d5a; } dd { margin:0; font-weight:700; } dd.na { font-size:24px; }
+  #shita { text-align:center; margin-top:20px; display:flex; gap:16px; justify-content:center; }
+  #shita a { font-size:22px; font-weight:700; color:#fff; text-decoration:none; padding:12px 34px; border-radius:999px; }
+  #mura { background:#2f9e5b; box-shadow:0 6px 0 #1f6e3e; }
+  #mukae { background:#5b6fb8; box-shadow:0 6px 0 #3c4c86; }
+  .iku { margin:0 16px 16px; align-self:flex-end; font-size:17px; font-weight:700; color:#fff; background:#2f9e5b; box-shadow:0 4px 0 #1f6e3e; border:0; border-radius:999px; padding:8px 22px; cursor:pointer; font-family:inherit; }
+  .kaado { transition:box-shadow .35s, transform .35s; }
+  .kaado.hikaru { box-shadow:0 0 0 4px #ffd98a, 0 0 34px 10px rgba(255,210,120,.85), 0 8px 0 rgba(0,0,0,.3); transform:translateY(-4px); }
+  .nukeru { position:fixed; z-index:50; pointer-events:none; transition:left .95s cubic-bezier(.5,0,.75,.2), top .95s cubic-bezier(.3,0,.4,1), transform .95s, opacity .3s .75s; filter:drop-shadow(0 8px 10px rgba(0,0,0,.4)); }
+  body.dete #waku { transition:opacity .5s .55s; opacity:.0; }
+  @media (max-width:820px) { #narabi { grid-template-columns:1fr; } }
+</style>
+</head>
+<body data-kazu="0" data-ayamari="0">
+<div id="waku">
+  <h1>どうぶつ図鑑</h1>
+  <p id="setsumei">村に住んでいるどうぶつたち</p>
+  <div id="narabi"></div>
+  <div id="shita"><a id="mura" href="村.html#hairu=1">村へ行く ➜</a><a id="mukae" href="村人をむかえる.html">村人をむかえる</a></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  window.addEventListener("error", function () { document.body.dataset.ayamari = String(+document.body.dataset.ayamari + 1); });
+  function hizuke(s) { var m = /^(\d+)-(\d+)-(\d+)/.exec(s || ""); return m ? (+m[1]) + "年" + (+m[2]) + "月" + (+m[3]) + "日" : ""; }
+  function el(tag, cls, ji) { var e = document.createElement(tag); if (cls) e.className = cls; if (ji != null) e.textContent = ji; return e; }
+  // カードの「村へ行く」：カードが少し光る → 絵がカードから抜け出して画面の端へ → 村で、その子が端から歩いて入って来る（村.html#kara=id）
+  function dete(k, im, z) {
+    if (document.body.dataset.dete) return; document.body.dataset.dete = z.id;
+    k.classList.add("hikaru");
+    var r = im.getBoundingClientRect(), c = im.cloneNode(); c.className = "nukeru";
+    c.style.left = r.left + "px"; c.style.top = r.top + "px"; c.style.width = r.width + "px";
+    var hidari = r.left + r.width / 2 < innerWidth / 2;                                       // 近い方の端へ（村でもその端から入る）。アオちゃんは一番右なので右へ（12/17）
+    setTimeout(function () {
+      document.body.appendChild(c); im.style.visibility = "hidden"; void c.offsetWidth; document.body.classList.add("dete");
+      c.style.left = (hidari ? -r.width * 1.1 : innerWidth + r.width * 0.1) + "px"; c.style.top = (innerHeight - r.height * 0.9) + "px";
+      c.style.transform = "scale(1.15)"; c.style.opacity = "0";
+    }, 450);
+    var e = /mukae\/(mukae_[0-9_]+\.png)$/.exec(z.e || "");
+    setTimeout(function () { location.href = "村.html#hairu=1&kara=" + encodeURIComponent(z.id) + "&hashi=" + (hidari ? "hidari" : "migi") + (e ? "&kara_e=" + encodeURIComponent(e[1]) : ""); }, 1450);
+  }
+  fetch("/zukan").then(function (r) { return r.json(); }).then(function (d) {
+    var n = document.getElementById("narabi");
+    var ken = (d.ken || []).filter(function (z) { return z.id !== "ao"; }).concat((d.ken || []).filter(function (z) { return z.id === "ao"; }));   // アオちゃん（うちの子）は一番右に並べる：右へ抜け出し、村の右の端から歩いて入る（12/17 作者）
+    ken.forEach(function (z) {
+      var k = el("div", "kaado"); k.id = "kaado-" + z.id;
+      var m = el("div", "midashi", "どうぶつ図鑑 "); m.appendChild(el("b", "", "No." + z.no)); k.appendChild(m);
+      var e = el("div", "e"), im = el("img"); im.src = z.e; im.alt = z.namae + "のイラスト"; e.appendChild(im);
+      if (z.shashin) { var s = el("img", "shashin"); s.src = z.shashin; s.alt = "元の写真"; e.appendChild(s); }
+      k.appendChild(e);
+      var dl = el("dl");
+      [["名前", z.namae, "na"], ["種類", z.shurui], ["村に来た日", hizuke(z.kita_hi)], ["とくちょう", z.tokuchou]].forEach(function (r) { dl.appendChild(el("dt", "", r[0])); dl.appendChild(el("dd", r[2] || "", r[1] || "")); });
+      k.appendChild(dl);
+      var b = el("button", "iku", "村へ行く ➜"); b.type = "button"; b.addEventListener("click", function () { dete(k, im, z); }); k.appendChild(b);
+      n.appendChild(k);
+    });
+    document.body.dataset.kazu = String((d.ken || []).length);
+  }).catch(function () { document.getElementById("setsumei").textContent = "図鑑が読めませんでした（手元の係が止まっているかもしれません）"; });
+})();
+</script>
+</body>
+</html>
