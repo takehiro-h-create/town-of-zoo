@@ -8,3 +8,4 @@ __pycache__/
 頭脳/
 .venv/
 names_local.txt
+.readme_preview.html
