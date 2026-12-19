@@ -42,7 +42,7 @@
       var r = K.kiroku.filter(function (x) { return soroe(x.toi) === s && (!b.mura || x.mura === b.mura); })[0]
            || K.kiroku.filter(function (x) { return soroe(x.toi) === s; })[0];
       if (K.tsuzuki && tsuzukiChuu && soroe(K.tsuzuki.toi) === s) { matsuSeiri = true; doko("ある日の会話（再生）：" + K.tsuzuki.toki + "／録画用の写しの帳面"); return kotae({ henji: K.tsuzuki.henji }); }
-      if (r) { kiroku(r); return kotae({ henji: r.henji }); }
+      if (r) { kiroku(r); return kotae(r.hash_omoide ? { henji: r.henji, hash_omoide: r.hash_omoide } : { henji: r.henji }); }
       kiroku(null); return kotae({ henji: OSHIRASE });
     }
     if (owari === "seiri" && matsuSeiri) {          // 続きの再生の時だけ：その回に思い出へ整理した答え（本物）を返す
@@ -124,7 +124,7 @@
     var h2 = document.createElement("h4"); box.appendChild(h2); h2.remove(); midashi("s", "話しかける（その時の本当の返事が出ます。上から順に話すと、前の話を覚えている様子が見えます）");
     var ID = { "アオちゃん": "ao", "タイガー": "tiger", "ゼブラ": "zebra" };
     K.kiroku.forEach(function (r) {
-      var b = document.createElement("button"); b.textContent = (r.mura !== "アオちゃん" ? r.mura + "に：" : "") + "「" + r.toi + "」";
+      var b = document.createElement("button"); if (r.sodatsu) b.className = "yobu"; b.textContent = (r.sodatsu ? "★話すほど育つ記憶：" : "") + (r.mura !== "アオちゃん" ? r.mura + "に：" : "") + "「" + r.toi + "」";
       b.addEventListener("click", function () { MURA.iu(r.toi, ID[r.mura]); }); box.appendChild(b);
     });
     var h3 = document.createElement("h4"); box.appendChild(h3); h3.remove(); midashi("u", "景色を替える言葉（決まった替わり方。景色に合わせて村人が言う一言は、アプリに元からある決まった一言で、頭脳の返事ではありません）");

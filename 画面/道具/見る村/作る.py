@@ -73,6 +73,14 @@ for mura, toi, de in TOI:
         r = choumen[(mura, toi)]; kiroku.append({"mura": mura, "toi": toi, "henji": r['henji'], "toki": r['ts'][:16].replace('T', ' '), "doko": "録画用の写しの帳面"})
     else:
         kiroku.append({"mura": mura, "toi": toi, "henji": d1(de[1]), "toki": "2026-12-16 22:05", "doko": "録画の時の吹き出しの記録"})
+# 12/19「奇跡の日」：話すほど育つ記憶（連想ハッシュ）。12/18 に一度だけ教えた呼び名を、12/19 の本物の村で聞いた時の帳面の行と、その時1番に来た思い出の行（作り物のユイの思い出）
+KI_DIR = os.environ.get('TOZ_KISEKI_DIR', '村の帳面')   # 村の帳面と思い出の置き場（公開版には入れていない）
+KI_CHOU = os.path.join(KI_DIR, '会話帳面.jsonl'); KI_OMOI = os.path.join(KI_DIR, '思い出.json')
+ki = [json.loads(l) for l in open(KI_CHOU, encoding='utf-8') if '"2026-12-19T11:26:49.281-アオちゃん"' in l][0]
+ki_o = [x for x in json.load(open(KI_OMOI, encoding='utf-8'))['murabito']['アオちゃん']['omoide'] if x.get('kotae') == '奇跡の日'][0]
+assert ki['hitokoto'] == 'ねえ、奇跡の日って何の日だっけ？' and ki_o['date'] == '2026-12-18'
+kiroku.append({"mura": "アオちゃん", "toi": ki['hitokoto'], "henji": ki['henji'], "toki": ki['ts'][:16].replace('T', ' '), "doko": "本物の村の帳面（前の日に一度だけ教えた呼び名）",
+               "hash_omoide": ki_o['text'], "sodatsu": True})
 demukae = {"アオちゃん": {"ji": d1(0), "toki": "2026-12-16 22:05", "doko": "録画の時の吹き出しの記録"}}
 # 「ある日の会話→次の日の出迎え」：発表用Aと同じ回（12/17 13:01）の本物の対だけ。3つの記録が食い違えば作らずに止める
 T_DIR = os.path.join(SHI, '戻す前の控え_20261217_130156')
