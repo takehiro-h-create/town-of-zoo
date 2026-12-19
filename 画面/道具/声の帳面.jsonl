@@ -89,3 +89,10 @@
 {"toki": "2026-12-19 09:53:56", "ok": true, "mukae": true, "byou": 1.0, "kata_byou": 1.0, "nise": true}
 {"toki": "2026-12-19 09:54:13", "ok": false, "mukae": true, "byou": 0.0, "wake": "絵の型の残高が無い"}
 {"toki": "2026-12-19 09:54:27", "ok": false, "mukae": true, "byou": 3.0, "wake": "遅い"}
+{"toki": "2026-12-19 11:39:03", "ok": true, "nagasa": 623534, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-19 11:39:03", "ok": true, "ura": "/demukae", "byou": 0.01, "kazu": 11}
+{"toki": "2026-12-19 11:39:10", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-19 11:39:22", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-19 11:39:26", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-19 11:39:27", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 1}
+{"toki": "2026-12-19 11:41:13", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}

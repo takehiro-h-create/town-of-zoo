@@ -42,7 +42,7 @@
       var r = K.kiroku.filter(function (x) { return soroe(x.toi) === s && (!b.mura || x.mura === b.mura); })[0]
            || K.kiroku.filter(function (x) { return soroe(x.toi) === s; })[0];
       if (K.tsuzuki && tsuzukiChuu && soroe(K.tsuzuki.toi) === s) { matsuSeiri = true; doko("ある日の会話（再生）：" + K.tsuzuki.toki + "／録画用の写しの帳面"); return kotae({ henji: K.tsuzuki.henji }); }
-      if (r) { kiroku(r); return kotae(r.hash_omoide ? { henji: r.henji, hash_omoide: r.hash_omoide } : { henji: r.henji }); }
+      if (r) { kiroku(r); if (r.sodatsu) setTimeout(sodatsuZu, 9000); return kotae(r.hash_omoide ? { henji: r.henji, hash_omoide: r.hash_omoide } : { henji: r.henji }); }
       kiroku(null); return kotae({ henji: OSHIRASE });
     }
     if (owari === "seiri" && matsuSeiri) {          // 続きの再生の時だけ：その回に思い出へ整理した答え（本物）を返す
@@ -61,6 +61,12 @@
     var el = document.getElementById("miru-doko"); if (!el) return;
     el.textContent = r ? "再生：" + r.toki + "／" + r.doko + "／" + r.mura + "の返事" : "記録に無い言葉です（新しい返事は作りません）";
   }
+  function sodatsuZu() {                                // 12/19 相談12の続き（GPT）：実演の後に、比べた試験の図を分けて出す（実演＝本物の村の記録／図＝作り物の呼び名で測った試験）
+    var el = document.getElementById("miru-doko"); if (!el || document.getElementById("miru-zu")) return;
+    var w = document.createElement("div"); w.id = "miru-zu";
+    w.innerHTML = '<b>比べた試験（作り物の呼び名・30日×4）</b>：呼び名を1回話すと、1位で思い出せる日が 31%→77%、3回で99%。<br><img src="絵/tsukau_hodo_sodatsu.png" alt="話すほど育つ記憶の試験の図">';
+    el.parentNode.insertBefore(w, el.nextSibling);
+  }
   // ---- 画面に足す物：いつも出ている帯・話しかける問いのボタン。マイク・村人をむかえるは隠す ----
   var CSS = [
     "#mic-btn,#mic,.mic,#mukae,#mukae-btn,a[href*='村人をむかえる']{display:none!important}",
@@ -76,6 +82,8 @@
     "#miru-toi button{display:inline-block;margin:3px 3px;padding:7px 10px;border-radius:16px;border:1.5px solid #8a6a4a;background:#fff;color:#4a3020;font-size:13px;text-align:left}",
     "#miru-toi button.yobu{background:#fff3d6}",
     "#miru-toi button:active{background:#ffe2a8}",
+    "#miru-zu{font-size:11px;color:#4a3020;margin:6px 2px 0}",
+    "#miru-zu img{display:block;width:100%;max-width:560px;margin-top:4px;border:1px solid #d8c8b0;border-radius:6px}",
     "#miru-doko{font-size:10.5px;color:#7a6a5a;margin:4px 2px 0}",
     ".miru-maku{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(30,22,14,.62);color:#fff;opacity:0;transition:opacity .5s;pointer-events:none;font-family:'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif}",
     ".miru-maku.deru{opacity:1}",

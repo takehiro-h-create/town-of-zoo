@@ -105,6 +105,7 @@ for na in ['村.html', '図鑑.html']:
     t = t.replace('<head>', '<head>\n<script src="kiroku.js"></script><script src="miru.js"></script>', 1)
     assert 'miru.js' in t
     open(os.path.join(DOCS, na), 'w', encoding='utf-8').write(t)
+shutil.copy(os.path.join(G, 'README_絵', 'tsukau_hodo_sodatsu.png'), os.path.join(DOCS, '絵', 'tsukau_hodo_sodatsu.png'))   # 奇跡の日の再生の後に出す図（README と同じ）
 for f in ['miru.js', 'index.html']: shutil.copy(os.path.join(HERE, f), os.path.join(DOCS, f))
 open(os.path.join(DOCS, '.nojekyll'), 'w').close()
 tot = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(DOCS) for f in fs)
