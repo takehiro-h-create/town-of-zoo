@@ -100,7 +100,7 @@
   function tsukuru() {
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     var obi = document.createElement("div"); obi.id = "miru-obi";
-    obi.innerHTML = "Mac の頭脳が実際に返した記録の再生です<small>公開版：返事は録画用の写しで出た本物の出力だけ。マイク・新しい返事・写真から作る所は Mac の中で動きます</small>";
+    obi.innerHTML = "Mac の頭脳が実際に返した記録の再生です<small>公開版：返事は本物の頭脳の出力だけ（録画用の写し・本物の村の帳面）。マイク・新しい返事・写真から作る所は Mac の中で動きます</small>";
     document.body.appendChild(obi); document.body.classList.add("miru");
     if (!document.getElementById("mura") || !window.MURA) return;      // 図鑑は帯だけ
     document.body.classList.add("miru-mura");

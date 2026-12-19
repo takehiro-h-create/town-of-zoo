@@ -313,7 +313,7 @@
     <div id="fuda-tachi" aria-live="polite"></div>
     <div id="yui-to-shite">この村は、中学生のユイの箱庭です。<br>今日は、ユイになって村に入ってください。<small>話の種は、右下の「？」に</small></div>
     <div id="dozo" aria-hidden="true"></div>
-    <div id="migi-ue"><a id="modoru-btn" href="はじまり.html">← はじめへ</a><a id="ireru-btn" href="村人をむかえる.html">📷 うちの子を入れる</a><a id="zukan-btn" href="図鑑.html">どうぶつ図鑑</a><button id="arubamu-btn" type="button" aria-controls="arubamu">思い出アルバム<i id="arubamu-mada"></i></button></div>
+    <div id="migi-ue"><a id="modoru-btn" href="index.html">← はじめへ</a><a id="ireru-btn" href="村人をむかえる.html">📷 うちの子を入れる</a><a id="zukan-btn" href="図鑑.html">どうぶつ図鑑</a><button id="arubamu-btn" type="button" aria-controls="arubamu">思い出アルバム<i id="arubamu-mada"></i></button></div>
     <div id="arubamu" role="dialog" aria-label="思い出アルバム"><h2><span>思い出アルバム</span><span class="kazu">思い出 <b id="arubamu-kazu">0</b> こ</span><span class="shin" id="arubamu-shin" hidden></span><button id="arubamu-tojiru" type="button">とじる</button></h2><div id="arubamu-naka"></div></div>
     <button id="choumen-btn" type="button" aria-controls="choumen" aria-expanded="false">村人の帳面<i id="choumen-kazu">0</i></button>
     <div id="choumen" role="dialog" aria-label="村人が覚えた事">
@@ -1633,7 +1633,7 @@
   if (aizu.demukaematsu) DEMUKAE_MATSU = parseInt(aizu.demukaematsu, 10) || DEMUKAE_MATSU;
   var demukaeSuru = !(aizu.iu || aizu.osu || aizu.ugoki || aizu.kiku || aizu.mawasu || aizu.x || aizu.fukei || aizu.ura === "nashi" || aizu.demukae === "nashi" || aizu.mukae);
   var tameshi = Object.keys(aizu).some(function (k) { return k !== "hajime" && k !== ""; });
-  if (!tameshi) { location.replace("はじまり.html"); return; }   // 合図なしで開いた時は、始まりの映像から（映像の「村へ行く」は 村.html#hairu=1 で戻って来る）
+  if (!tameshi) { location.replace("index.html"); return; }   // 合図なしで開いた時は、始まりの映像から（映像の「村へ行く」は 村.html#hairu=1 で戻って来る）
   if (demukaeSuru) demukae();
   if (aizu.fukei) fukei(aizu.fukei, true);
   var ichi = MURABITO[0];

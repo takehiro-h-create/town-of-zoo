@@ -79,7 +79,7 @@ KI_CHOU = os.path.join(KI_DIR, '会話帳面.jsonl'); KI_OMOI = os.path.join(KI_
 ki = [json.loads(l) for l in open(KI_CHOU, encoding='utf-8') if '"2026-12-19T11:26:49.281-アオちゃん"' in l][0]
 ki_o = [x for x in json.load(open(KI_OMOI, encoding='utf-8'))['murabito']['アオちゃん']['omoide'] if x.get('kotae') == '奇跡の日'][0]
 assert ki['hitokoto'] == 'ねえ、奇跡の日って何の日だっけ？' and ki_o['date'] == '2026-12-18'
-kiroku.append({"mura": "アオちゃん", "toi": ki['hitokoto'], "henji": ki['henji'], "toki": ki['ts'][:16].replace('T', ' '), "doko": "本物の村の帳面（前の日に一度だけ教えた呼び名）",
+kiroku.append({"mura": "アオちゃん", "toi": ki['hitokoto'], "henji": ki['henji'], "toki": ki['ts'][:16].replace('T', ' '), "doko": "返事＝本物の村の帳面（前の日に一度だけ教えた呼び名）・雪に替わる材料＝その時1番に来た思い出の行",
                "hash_omoide": ki_o['text'], "sodatsu": True})
 demukae = {"アオちゃん": {"ji": d1(0), "toki": "2026-12-16 22:05", "doko": "録画の時の吹き出しの記録"}}
 # 「ある日の会話→次の日の出迎え」：発表用Aと同じ回（12/17 13:01）の本物の対だけ。3つの記録が食い違えば作らずに止める
@@ -103,6 +103,8 @@ open(os.path.join(DOCS, 'kiroku.js'), 'w', encoding='utf-8').write('window.MIRU_
 for na in ['村.html', '図鑑.html']:
     t = open(os.path.join(SRC, na), encoding='utf-8').read()
     t = t.replace('<head>', '<head>\n<script src="kiroku.js"></script><script src="miru.js"></script>', 1)
+    t = t.replace('href="はじまり.html"', 'href="index.html"').replace('location.replace("はじまり.html")', 'location.replace("index.html")')   # 始まりの映像は公開版に無い→入口へ（12/19 Codex A01）
+    assert 'href="はじまり.html"' not in t and 'location.replace("はじまり.html")' not in t
     assert 'miru.js' in t
     open(os.path.join(DOCS, na), 'w', encoding='utf-8').write(t)
 shutil.copy(os.path.join(G, 'README_絵', 'tsukau_hodo_sodatsu.png'), os.path.join(DOCS, '絵', 'tsukau_hodo_sodatsu.png'))   # 奇跡の日の再生の後に出す図（README と同じ）
