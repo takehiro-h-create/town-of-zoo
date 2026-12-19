@@ -949,9 +949,31 @@
     return fetch(URA_NO_KUCHI, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ac ? ac.signal : undefined,
                                  body: JSON.stringify({ mura: m.namae, hitokoto: kotoba }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { clearTimeout(tm); if (!d || !d.henji) throw new Error("返事なし"); mura.dataset.ura = "1"; return String(d.henji); })
+      .then(function (d) { clearTimeout(tm); if (!d || !d.henji) throw new Error("返事なし"); mura.dataset.ura = "1"; MURA.maeFid = d.mae_fid || []; return String(d.henji); })
       .catch(function () { clearTimeout(tm); mura.dataset.ura = "0"; return kariNoHenji(kotoba); });   // 裏が止まっていても画面は止めない
   };
+  // 作者12/18『11秒かかっても逆手に取る』：1回目と同時に大きいAIへ頼み、選び直した日が違えば、1回目を言い終えた後に「あ、思い出した」で2回目を言う
+  MURA.omoidasu = function (kotoba, id) {
+    if (!/^https?:$/.test(location.protocol)) return Promise.resolve(null);
+    var m = MURABITO.filter(function (q) { return q.id === id; })[0] || omote();
+    return fetch("/omoidasu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mura: m.namae, hitokoto: kotoba }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  };
+  function omoidashita(m, jibun, p) {
+    p.then(function (d) {
+      if (!d || !d.henji || m.ban !== jibun) return;
+      if ((d.fid || []).some(function (f) { return (MURA.maeFid || []).indexOf(f) >= 0; })) return;   // 1回目と同じ日なら言わない
+      mura.dataset.omoidashita = String((+mura.dataset.omoidashita || 0) + 1);
+      (function matsu() {
+        if (m.ban !== jibun) return;
+        if (m.hanashichuu || m.matsu) { setTimeout(matsu, 300); return; }
+        setTimeout(function () {
+          if (m.ban !== jibun) return;
+          setJ(m, "yorokobu"); m.hajime = performance.now(); m.fuki.textContent = "…"; m.fuki.classList.add("deru"); shaberu(m, String(d.henji), jibun);
+        }, 1500);
+      })();
+    });
+  }
   function shaberu(m, h, jibun) {                    // 1字ずつ出す。出している間は口が動く
     var i = 1, fuki = m.fuki; clearInterval(m.utsuT); m.hanashichuu = true; m.matsu = false;
     if (m.joutai === "kangaeru") { setJ(m, "hanasu"); m.hajime = performance.now(); }
@@ -1003,6 +1025,8 @@
     if (ureshii) { setJ(m, "yorokobu"); m.made = now + 2000; } else { setJ(m, "kangaeru"); m.made = now + 600000; }
     m.fuki.innerHTML = '<b class="ten"></b><b class="ten"></b><b class="ten"></b>'; m.fuki.classList.add("deru"); oku(m);
     // 3. 返事（裏が遅くても・失敗しても画面は止まらない）
+    var omo = MURA.omoidasu(kotoba, m.id);             // 大きいAIへは1回目と同時に頼む（待ち時間を重ねる）
+    omoidashita(m, jibun, omo);
     Promise.resolve().then(function () { return MURA.henji(kotoba, m.id); }).then(function (h) { return fk ? fk.then(function () { return h; }) : h; }).then(function (h) {   // 風景の答えが出てから返事を出す（切り替えで吹き出しが消えない）
       if (m.ban !== jibun) { m.matsu = false; return; }
       var matta = Math.round(performance.now() - m.matsuHajime);

@@ -1,0 +1,5 @@
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8506.76it/s]
+出来事 162 問い Counter({'試験': 105, '人': 24})
+探し方                                試験 上位1/3/10    人 上位1/3/10   1問の時間(中央/最大)
+失敗 gemini-3.8-flash ミホが新しい鳥を見つけたって言ってたよ！ The read operation timed out
+fuda low 考え既定 絞る10日→gemini-3.8-flash  91/101/101    18/20/21     9.76/96.09秒

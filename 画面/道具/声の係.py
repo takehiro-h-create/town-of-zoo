@@ -317,7 +317,9 @@ class Kakari(BaseHTTPRequestHandler):
                 henji = str(kotae.get("henji") or "").strip()
                 if not henji: raise RuntimeError("返事が空")
                 choumen(ok=True, ura=True, byou=round(time.time() - t0, 2), jisuu=len(henji))
-                return self._kaesu(200, {"henji": henji})
+                o0 = (kotae.get("omoide") or [{}])[0]          # 話すほど育つ記憶が指した日の思い出が1番なら、その字も渡す（画面が風景に使う）
+                hash_omoide = str(o0.get("text") or "")[:200] if o0.get("date") and o0.get("date") in (kotae.get("hash_hi") or []) else ""
+                return self._kaesu(200, {"henji": henji, "hash_omoide": hash_omoide})
             except Exception as x:
                 wake = "裏の係が HTTP %d" % x.code if isinstance(x, urllib.error.HTTPError) else type(x).__name__
                 choumen(ok=False, ura=True, byou=round(time.time() - t0, 2), wake=wake)

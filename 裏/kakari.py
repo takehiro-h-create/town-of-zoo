@@ -64,9 +64,9 @@ _KIKI = re.compile(r"^(え[っー]*|へえ*|ふーん|うそ|まじ|マジ|ほ�
 _TSUZUKI = re.compile(r"前|今は|それ|さっき|違う|ちがう|じゃなくて|そうじゃ|間違|まちが|そっち|あっち|どっち")
 def _tsuzuki(t):
     t = (t or "").strip(); return bool(_KIKI.match(t)) or bool(_TSUZUKI.search(t))
-def sakki_ireru(mura, pr, now=None, hitokoto=None):
+def sakki_ireru(mura, pr, now=None, hitokoto=None, zettai=False):
     x = _SAKKI.get(mura) if SAKKI else None
-    if SHIBORU and x and not _tsuzuki(hitokoto): return pr
+    if SHIBORU and x and not _tsuzuki(hitokoto) and not zettai: return pr
     if not x or (time.time() if now is None else now) - x[0] > (120 if SHIBORU else 300) or "\n相手：" not in pr: return pr
     i = pr.rindex("\n相手："); return pr[:i] + "\nさっき：ユイ『%s』／%s『%s』" % (x[1], mura, x[2]) + pr[i:]
 
@@ -81,7 +81,30 @@ def hanasu(mura, hitokoto, kyou=None):
         _ready(); mem = _sagasu(mura, hitokoto, kyou); a = _iu(mura, hitokoto, kyou, mem)
         sakki_oboeru(mura, hitokoto, a)
     kioku.choumen_tasu(mura, hitokoto, a, kyou)      # 手元の帳面に足す（整理は /seiri で）
-    return {"henji": a, "omoide": [{"date": m["date"], "text": m["text"]} for m in mem]}
+    import rensou; rensou.matsu(kyou, hitokoto)      # 12/18 話すほど育つ記憶：整理で思い出が足されたら、この一言をその日に結ぶ
+    import rensou, omoide_emb; hh = sorted(d for d, v in rensou.ten(hitokoto).items() if v > omoide_emb.H_MIN)      # 12/18 連想ハッシュが指した日（画面が「思い出した日の風景」を出すのに使う）
+    return {"henji": a, "omoide": [{"date": m["date"], "text": m["text"], "fid": m["fid"]} for m in mem], "hash_hi": hh}
+
+OMOIDASHITA = {"タイガー": "あ、思い出したよ！", "ゼブラ": "…あ、思い出した。", "アオちゃん": "あ、思い出した。"}
+def omoidasu_iu(mura, hitokoto, mae_fid=(), kyou=None):
+    """作者12/18『11秒かかっても逆手に取る』：1回目の返事の後、大きいAIが日記から選び直した日が違えば『あ、思い出した』で2回目を言う。同じ・選べない時は henji なし。"""
+    kyou = kyou or datetime.date.today().isoformat()
+    if mura not in MURA or not (hitokoto or "").strip() or not S.get("emb"): return {"henji": None}
+    import omoidasu, omoide_emb
+    if not mae_fid: mae_fid = [x["fid"] for x in omoide_emb.erabu_emb(S["emb"], mura, hitokoto.strip(), kyou, k=KEN)]     # 1回目と同時に頼まれた時は、1回目が使う見込みの思い出を外す
+    t0 = time.time(); x = None
+    while time.time() - t0 < 30:      # 1回目の返事（さっき）が出るのを待つ（画面は1回目と同時に頼むので）
+        x = _SAKKI.get(mura)
+        if x and x[1] == hitokoto.strip() and x[0] >= t0 - 60: break
+        time.sleep(0.2); x = None
+    r = omoidasu.erabu(S["emb"], mura, hitokoto.strip(), kyou, mae_fid, mae_henji=x[2] if x else None)      # 大きいAIを待つ間はLOCKの外（他の村人は話せる）
+    if not r: return {"henji": None}
+    with LOCK:
+        a = r.get("hitokoto")
+        if not a or mazari(a, "") or len(a) > 60: a = _iu(mura, hitokoto.strip(), kyou, r["mem"], sakki_zettai=True)      # 大きいAIの一言が無い・英字/簡体字・長すぎる時だけ小さいAIで
+        a = OMOIDASHITA[mura] + a      # 14:1x 直し：1回目に何と言ったか（さっき）を必ず入れる。入れないと同じ問いに一から答え直していた
+        sakki_oboeru(mura, hitokoto.strip(), a)
+    return {"henji": a, "omoide": [{"date": m["date"], "text": m["text"], "fid": m["fid"]} for m in r["mem"]], "jikan": r["jikan"]}
 
 def _sagasu(mura, hitokoto, kyou):
     """思い出を選ぶ（LOCKの中で呼ぶ）。選び方は②'：意味で選ぶ部品（足さない判断つき）が先・足りない分をキーワード表で補う。"""
@@ -119,11 +142,11 @@ def _fukei_gen():
         return generate(S["fm"], S["ft"], prompt=p, max_tokens=8, verbose=False)
     return g
 
-def _iu(mura, hitokoto, kyou, mem):
+def _iu(mura, hitokoto, kyou, mem, sakki_zettai=False):
     """選んだ思い出を入れて、村人の口で1つ言う（LOCKの中で呼ぶ）。"""
     pr = omoide.nyuryoku(mura, hitokoto, kyou, mem=mem)
     if SHIN and KWGYOU: pr = omoide_kw.kw_gyou(pr, S["kw"], hitokoto, kyou)      # 実験6は鍛える行7と同じ『キーワード：』行つきで鍛えた
-    pr = sakki_ireru(mura, pr, hitokoto=hitokoto)
+    pr = sakki_ireru(mura, pr, hitokoto=hitokoto, zettai=sakki_zettai)
     from mlx_lm import generate
     p = S["t"].apply_chat_template([{"role": "user", "content": pr}], add_generation_prompt=True, tokenize=False, enable_thinking=False)
     def gen(k):
@@ -169,7 +192,7 @@ def demukae(mura, kyou=None):
 def modosu():
     """発表の練習のたびに、整理で足された思い出・帳面・出迎えの印を、控えを取ってから初めの状態へ戻す。"""
     with LOCK:
-        r = kioku.modosu(); omoide.reload(); omoide_kw.reload_memory(); omoide_fmt.reload()
+        r = kioku.modosu(); __import__('rensou').modosu(); omoide.reload(); omoide_kw.reload_memory(); omoide_fmt.reload()
         if "m" in S: _tsuika_shita()
     return r
 
@@ -177,8 +200,10 @@ def seiri(kyou=None):
     """帳面の未整理の会話を大きいAIで整理し、思い出に足す。足した行を返す（画面の『覚えた事』用）。"""
     kyou = kyou or datetime.date.today().isoformat()
     with LOCK: _ready()
-    try: return kioku.seiri(kyou, lock=LOCK)
+    try: r = kioku.seiri(kyou, lock=LOCK)
     except RuntimeError as e: raise ValueError(str(e))
+    import rensou; r["hash_manabi"] = rensou.seiri_ato(r.get("tsuika"))      # 12/18 話すほど育つ記憶を育てる
+    return r
 
 def _ok_origin(o): return o == "null" or o.startswith(("http://127.0.0.1", "http://localhost"))
 
@@ -200,13 +225,14 @@ class Hd(BaseHTTPRequestHandler):
         if self.path in ("/hanasu", "/hanasu_minna", "/demukae"):     # 頼み18：本物の係が話した時刻を印に（測りの係はこれを見て待つ）
             try: kioku.KAKANAI or open(os.path.join(H, "係が話した時刻.txt"), "w").write(str(time.time()))
             except OSError: pass
-        if self.path not in ("/hanasu", "/hanasu_minna", "/seiri", "/demukae", "/modosu", "/sekenbanashi", "/fukei"): return self._send(404, {"error": "そんな口は無い"})
+        if self.path not in ("/hanasu", "/hanasu_minna", "/seiri", "/demukae", "/modosu", "/sekenbanashi", "/fukei", "/omoidasu"): return self._send(404, {"error": "そんな口は無い"})
         try:
             n = int(self.headers.get("Content-Length", 0))
             if n > 4000: raise ValueError("大きすぎる")
             d = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
             if self.path == "/fukei": return self._send(200, fukei_ate.ateru(d.get("hitokoto") or "", gen=_fukei_gen(), lock=LOCK))     # 風景当て（鍛えた小さいAI・だめなら言葉の一致）
             if self.path == "/sekenbanashi": return self._send(200, sekenbanashi.erabu(d.get("futari"), d.get("fukei"), kyou=d.get("kyou") or datetime.date.today().isoformat()))     # AIを待たない（LOCKの外）
+            if self.path == "/omoidasu": return self._send(200, omoidasu_iu(d.get("mura"), d.get("hitokoto"), d.get("mae_fid") or (), d.get("kyou")))
             if self.path == "/hanasu_minna": return self._send(200, hanasu_minna(d.get("hitokoto"), d.get("kyou")))
             if kioku.KAKANAI and self.path in ("/modosu", "/seiri"): return self._send(200, {"kakanai": True, "tsuika": [], "note": "書き込まない係なので整理も戻しもしない"})
             if self.path == "/modosu": return self._send(200, modosu())

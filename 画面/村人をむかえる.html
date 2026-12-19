@@ -36,6 +36,10 @@
   body[data-joutai="dekita"] #deki .annai, body[data-joutai="kari"] #deki .annai, body[data-joutai="matsu"] #deki .annai { display:none; }
   #byou { position:absolute; left:0; right:0; bottom:14px; text-align:center; font-size:22px; font-weight:700; color:#2c2f44; text-shadow:0 0 6px #fff; display:none; }
   body[data-joutai="matsu"] #byou { display:block; }
+  #qr-waku { display:flex; gap:14px; align-items:center; width:min(42vw, calc(100vh - 300px), 480px); margin-top:10px; background:#fff8e6; color:#3b2a08; border:4px solid #e2574c; border-radius:14px; padding:10px; box-sizing:border-box; font-size:16px; line-height:1.5; text-align:left; }
+  #qr-waku b { font-size:19px; color:#c0392b; } #qr { width:130px; height:130px; flex:none; background:#fff; } #qr-waku > div { flex:1 1 9em; min-width:0; } #qr-waku { flex-wrap:wrap; justify-content:center; }
+  #erabu-btn { display:block; width:min(42vw, calc(100vh - 300px), 480px); margin-top:10px; padding:14px 0; font-size:17px; font-weight:700; color:#3a3f5c; background:#fff; border:0; border-radius:14px; box-shadow:0 3px 0 #9aa0b8; cursor:pointer; }
+  #erabu-hint { margin:6px 0 0; font-size:14px; color:#c9cde0; width:min(42vw, calc(100vh - 300px), 480px); }
   #mihon { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; width:min(42vw, calc(100vh - 300px), 480px); }
   #mihon span { font-size:15px; color:#c9cfe8; width:100%; }
   #mihon button { width:58px; height:58px; border-radius:14px; border:3px solid transparent; padding:0; overflow:hidden; background:#000; cursor:pointer; }
@@ -81,10 +85,12 @@
   <div id="naka">
     <div>
       <div id="oku" class="hako" tabindex="0" role="button" aria-label="写真を選ぶ">
-        <div class="annai"><b>📷</b>写真をここに引いて落とす<br>または、押して選ぶ</div>
+        <div class="annai"><b>📷</b>ここを押して<br><u>うちの子の写真</u>を選ぶ</div>
         <img id="shashin" alt="入れた写真">
       </div>
-      <div id="mihon"><span>アオちゃんの写真から選ぶ：</span></div>
+      <div id="qr-waku"><img id="qr" alt="携帯で読むQR"><div><b>📱 携帯のカメラでQRを読んでね</b><br>うちの子の写真を選ぶと、ここに届きます<br><small>（会社のWi-Fiにつないでね）</small></div></div>
+      <button id="erabu-btn" type="button">💻 このMacの写真から選ぶ</button>
+      <div id="mihon"><span>写真が無ければ、アオちゃんで試す：</span></div>
     </div>
     <div id="yaji">➜</div>
     <div id="deki" class="hako">
@@ -141,6 +147,10 @@
     im.onerror = function () { shirase("この写真は読めませんでした。ほかの写真を入れてください。", true); };
     im.src = url;
   }
+  window.keitaiKara = function (d) {          // 携帯から届いた写真（すでに1600まで縮めてある）
+    document.querySelectorAll("#mihon button").forEach(function (b) { b.classList.remove("erabi"); });
+    shashinWoOku(d, { shashin: d }); shirase("📱 携帯から写真が届きました！名前を入れて「村人にする」を押してください。");
+  };
   $("oku").addEventListener("click", function () { if (body.dataset.joutai !== "matsu") $("erabu").click(); });
   $("oku").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("erabu").click(); } });
   $("erabu").addEventListener("change", function () { fairu(this.files[0]); this.value = ""; });
@@ -200,5 +210,20 @@
   });
 })();
 </script>
+<script>
+(function () {                               // 携帯から届いた写真を受け取る（携帯の受け口 8790）
+  var UKE = "http://127.0.0.1:8790", ban = -1, qr = document.getElementById("qr");
+  qr.src = UKE + "/qr?" + Date.now(); qr.onerror = function () { document.getElementById("qr-waku").style.display = "none"; };
+  function miru() {
+    if (document.body.dataset.joutai === "matsu") return;
+    fetch(UKE + "/todoita?ban=" + Math.max(ban, 0)).then(function (r) { return r.json(); }).then(function (d) {
+      if (ban < 0) { ban = d.ban; return; }            // 開いた時より前に届いた写真は使わない
+      if (d.shashin && d.ban > ban) { ban = d.ban; window.keitaiKara(d.shashin); }
+    }).catch(function () {});
+  }
+  setInterval(miru, 1500); miru();
+})();
+</script>
+<script>document.getElementById("erabu-btn").addEventListener("click", function () { document.getElementById("erabu").click(); });</script>
 </body>
 </html>

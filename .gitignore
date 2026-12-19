@@ -9,3 +9,4 @@ __pycache__/
 .venv/
 names_local.txt
 .readme_preview.html
+連想ハッシュ.json
