@@ -220,7 +220,7 @@ class Kakari(BaseHTTPRequestHandler):
         self._kaesu(200, open(michi, "rb").read(), mimetypes.guess_type(michi)[0] or "application/octet-stream")
     def do_POST(self):
         michi = urllib.parse.urlsplit(self.path).path
-        if michi not in ("/koe", "/hanasu", "/demukae", "/seiri", "/toi", "/mukae", "/sekenbanashi", "/hanasu_minna", "/fukei"): return self._kaesu(404, {"ok": False, "wake": "無い"})
+        if michi not in ("/koe", "/hanasu", "/demukae", "/seiri", "/toi", "/mukae", "/sekenbanashi", "/hanasu_minna", "/fukei", "/omoidasu"): return self._kaesu(404, {"ok": False, "wake": "無い"})
         if not self._yurusu():
             try: self.rfile.read(min(int(self.headers.get("Content-Length") or 0), SAIDAI))   # 送り終わるまで受けてから断る（途中で切ると相手に断りが届かない）
             except Exception: pass
@@ -303,6 +303,18 @@ class Kakari(BaseHTTPRequestHandler):
                 return self._kaesu(200, {k: kotae.get(k) for k in ("id", "kotae", "dore", "byou")})
             except Exception as x:
                 return self._kaesu(502, {"error": "裏の /fukei に届かない（%s）" % type(x).__name__})
+        if michi == "/omoidasu":                     # 作者12/18『あ、思い出した』：1回目の後、大きいAIが選び直した日で2回目（無ければ henji なし）
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 2 or n > 20000: return self._kaesu(400, {"error": "空か長すぎ"})
+            try:
+                d = json.loads(self.rfile.read(n)); okuri = {"mura": str(d["mura"])[:20], "hitokoto": str(d["hitokoto"])[:400], "mae_fid": [str(x)[:40] for x in (d.get("mae_fid") or [])][:10]}
+            except Exception: return self._kaesu(400, {"error": "形が違う"})
+            try:
+                req = urllib.request.Request(URA + "/omoidasu", data=json.dumps(okuri, ensure_ascii=False).encode(), headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1:%d" % PORT})
+                with urllib.request.urlopen(req, timeout=60) as r: kotae = json.load(r)
+                return self._kaesu(200, {"henji": (str(kotae.get("henji") or "").strip() or None), "jikan": kotae.get("jikan"), "fid": [o.get("fid") for o in kotae.get("omoide") or []]})
+            except Exception as x:
+                return self._kaesu(200, {"henji": None, "wake": type(x).__name__})
         if michi == "/hanasu":                       # 一言を裏の係へ取り次ぐ（言葉は帳面に書かない）
             n = int(self.headers.get("Content-Length") or 0)
             if n <= 2 or n > 20000: return self._kaesu(400, {"error": "一言が長すぎるか、空"})

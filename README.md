@@ -481,11 +481,12 @@
 <details>
 <summary>手順（7段）</summary>
 
-1. 入れる物：Apple シリコンの Mac・メモリ16GB以上（作った Mac は48GB・1つの頭脳が8.5GB）。この写しの一番上に Python 3.12 の仮想環境 `.venv` を作り（`python3.12 -m venv .venv`）、 mlx 0.32.5・mlx-lm 0.32.2・transformers 5.27.0・torch 2.15.0・huggingface_hub 2.6.0・numpy 2.5.5・sentencepiece（作った環境で `pip list` した版）を入れる。別の場所の Python を使う時は、環境変数 `TOZ_PYTHON` にその python の場所を入れる。
+1. 入れる物：Apple シリコンの Mac・メモリ16GB以上（作った Mac は48GB・1つの頭脳が8.5GB）。この写しの一番上に Python 3.12 の仮想環境 `.venv` を作り（`python3.12 -m venv .venv`）、 mlx 0.32.5・mlx-lm 0.32.2・transformers 5.27.0・torch 2.15.0・huggingface_hub 2.6.0・numpy 2.5.5・sentencepiece・peft 0.22.0（鍛えた部品を重ねる時に使う）（作った環境で `pip list` した版）を入れる。別の場所の Python を使う時は、環境変数 `TOZ_PYTHON` にその python の場所を入れる。
+   画面の裏方（声の係・携帯の受け口・写真から村人を作る道具）は、頭脳を使わないので Mac に最初からある `/usr/bin/python3` で動く。そこに Pillow と qrcode を入れる（`/usr/bin/python3 -m pip install --user pillow qrcode`。作った環境は Pillow 11.3.0・qrcode 8.2）。
 2. 元のAI：Qwen/Qwen3.5-4B（Hugging Face から1回取る）。意味で探す部品：intfloat/multilingual-e5-small。
 3. 鍛えた部品（LoRA）：Adaption から取った物を `頭脳/実験13/lora/` に置き、`.venv/bin/python 裏/合体.py 実験13` で元のAIに重ねると `頭脳/実験13/鍛えたAI/` ができる。村が読むのはこの「鍛えたAI」（`頭脳/` は大きいので GitHub には置かない）。別の場所に置く時は、環境変数 `TOZ_MODEL_DIR` にその場所を入れる。
 4. Gemini の鍵：Mac のキーチェーンに名前 gemini-api で1回しまう（`security add-generic-password -s gemini-api -a 自分の名前 -w` と打つと鍵を聞かれるので貼る）。道具はその都度キーチェーンから読み、画面にもファイルにも出さない。鍵が無くても村は動く（思い出の整理が言葉の一致だけになる）。AmiVoice の鍵もキーチェーンから読む。
-5. 起こす：`画面/村を開く.command` を開く（裏方の kakari.py がポート 8780、声と画面の裏方 `画面/道具/声の係.py` がポート 8781 で起き、ブラウザで村が開く）。練習を初めからにする時は「村を開く（練習の初めから）.command」。写真から村人を作る時の見本（うちの子の写真）は `画面/絵/見本/` に置く（無くても動く）。
+5. 起こす：`画面/村を開く.command` を開く（裏方の kakari.py がポート 8780、声と画面の裏方 `画面/道具/声の係.py` がポート 8781、携帯から写真を送る口 `画面/道具/携帯の受け口.py` がポート 8790 で起き、ブラウザで村が開く）。携帯の受け口は、同じ Wi-Fi の携帯から合言葉付きの QR で写真を受け取る（合言葉の無い送り物は断る）。使わない時は `MURA_KEITAI=0` を付けて開くと起こさない。練習を初めからにする時は「村を開く（練習の初めから）.command」。写真から村人を作る時の見本（うちの子の写真）は `画面/絵/見本/` に置く（無くても動く）。
 6. 思い出のファイル：`裏/思い出.json`（ユイの思い出の行）。作り直しは `作る_思い出と試験.py`（作り物の思い出と試験の問いを一緒に作る。元にした作り物のデータ `頭脳/実験4/` はこの写しに入れていない）、覚えてる試験は `作る_覚えてる試験.py`。初めに戻すのは `初めの状態に戻す.command`（戻す前の控えを自動で取る）。
 7. 試験：`裏` で `python3 -m unittest test_kakanai test_aizu test_kioku test_fmt test_kw test_ura test_musubi test_sakki test_tomegi test_shiboru test_fukei_ate`（本物の思い出に書かないよう、試験は写しの置き場で動く）。教材から外す名前の一覧は `names_local.txt`（公開しない・無ければ空の一覧で動く）から読む。
 

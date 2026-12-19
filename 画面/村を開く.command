@@ -19,6 +19,11 @@ if ! /usr/bin/curl -s -m 2 http://127.0.0.1:8780/genki >/dev/null; then
     echo "裏の係：起こしました（十数秒で返事ができるようになります）"
   else echo "裏の係が見つかりません（村は開きます。返事は仮の字になります）"; fi
 else echo "裏の係：動いています"; fi
+# 携帯の受け口（同じ Wi-Fi の携帯から QR で写真を送る口・ポート 8790）。MURA_KEITAI=0 なら起こさない
+if [ "${MURA_KEITAI:-1}" != 0 ] && ! /usr/bin/curl -s -m 2 -o /dev/null http://127.0.0.1:8790/qr; then
+  /usr/bin/nohup /usr/bin/python3 道具/携帯の受け口.py >/dev/null 2>&1 &
+  echo "携帯の受け口：起こしました（写真を入れる画面に QR が出ます）"
+fi
 if /usr/bin/curl -s -m 2 http://127.0.0.1:8781/genki >/dev/null; then echo "声の係：動いています"; else echo "声の係が起きませんでした（村は開きますが、声は使えません）"; fi
 # MURA_PAGE＝開くページ（無ければ始まりの映像 はじまり.html → 村へ行く で村）／MURA_HASH＝アドレスの後ろに付ける合図
 [ -n "$MURA_AKENAI" ] || /usr/bin/open -a Safari "http://127.0.0.1:8781/${MURA_PAGE:-%E3%81%AF%E3%81%98%E3%81%BE%E3%82%8A.html}${MURA_HASH}"

@@ -4,12 +4,12 @@
 並び：TZ 7秒 → 写真→村人→図鑑 8秒 → 1日目 10秒 → 次の日 15秒 → クリスマス 18秒（合わせて58秒前後）
 声は Sulafat（取り置きがあれば送らない）。会話は読み直さない：村人の言葉は吹き出しの字で見せる。
 """
-import os, sys, subprocess, time
+import tempfile, os, sys, subprocess, time
 D = os.path.dirname(os.path.abspath(__file__))
 DOUGA = os.path.join(os.path.dirname(os.path.dirname(D)), '動画')
 sys.path.insert(0, DOUGA)
 import migaku as mg
-mg.TMP = '/private/tmp/claude-501/s/856594842739/scratchpad/migaku_hA'
+mg.TMP = os.path.join(tempfile.gettempdir(), 'toz_migaku_hA')
 DEKITA = os.path.join(DOUGA, '出来た物'); K = mg.K
 TZ = os.path.join(DEKITA, '発表用A_TZつき_ユイのある日_Sulafat_1217_1036.mp4')
 S = dict(gemini='Sulafat', hayasa=1.1, koe_db=-8.2)

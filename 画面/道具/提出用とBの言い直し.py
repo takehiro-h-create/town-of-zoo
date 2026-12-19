@@ -3,13 +3,13 @@
 #   1. 提出用_第5版_Sulafat_1217_1009：「14回鍛えて」→「19回鍛えて」（下の字幕・表の下の注・声）。正しい数＝結果.md 977行「この作品で19本」
 #   2. 発表用B_技術_直し_Schedar_1217_1102：冒頭「さっきの『それは前の話だよ』を…」→「別の会話で、鍛える前と後を比べました。」（字幕・声）
 #   場所は書き起こしと声の部品の照らし合わせ・字幕の替わり目の測りで出した（提出用 68.00〜74.33秒／B 0〜4.97秒）
-import os, sys, subprocess, time
+import tempfile, os, sys, subprocess, time
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 D = os.path.dirname(os.path.abspath(__file__))
 DOUGA = os.path.join(D, '..', '..', '動画'); DEKITA = os.path.join(DOUGA, '出来た物')
 sys.path.insert(0, DOUGA); import gemini_koe
-TMP = '/private/tmp/claude-501/s/856594842739/scratchpad/iinaoshi'; os.makedirs(TMP, exist_ok=True)
+TMP = os.path.join(tempfile.gettempdir(), 'toz_iinaoshi'); os.makedirs(TMP, exist_ok=True)
 F_JI = ImageFont.truetype('/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc', 25)   # 字幕と同じ（douga_mura の F_JI）
 F_CHU = ImageFont.truetype('/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc', 18)  # 表の下の注に一番近かった字形（照らし合わせで選んだ）
 BG = (22, 19, 14)
