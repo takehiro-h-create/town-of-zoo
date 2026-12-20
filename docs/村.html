@@ -1546,7 +1546,7 @@
     return new Blob([buf], { type: "audio/wav" });
   }
   function koeWoHajimeru(m) {
-    if (window.MIRU)   // 公開版（見る村）にはサーバーも頭脳も無い＝マイクの窓を出さずに案内だけ（12/20 林さん『声の係が動いていないってなる』）
+    if (window.MIRU)   // 公開版（見る村）にはサーバーも頭脳も無い＝マイクの窓を出さずに案内だけ（12/20 作者『声の係が動いていないってなる』）
       return dame(m, "公開版では声を使わない", "（この公開版では声で話せないよ。Macで動かす版なら話せるよ。下の「話しかける」から選んでね）");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
       return dame(m, "この開き方ではマイクが使えない", "（この開き方ではマイクが使えないよ。下の欄に文字で話しかけてね）");
