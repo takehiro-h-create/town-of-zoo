@@ -202,3 +202,15 @@
 {"toki": "2026-12-19 14:11:43", "ok": true, "mukae": true, "byou": 1.0, "kata_byou": 1.0, "nise": true}
 {"toki": "2026-12-19 14:12:00", "ok": false, "mukae": true, "byou": 0.0, "wake": "絵の型の残高が無い"}
 {"toki": "2026-12-19 14:12:15", "ok": false, "mukae": true, "byou": 3.0, "wake": "遅い"}
+{"toki": "2026-12-20 10:29:37", "ok": true, "nagasa": 623418, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 10:29:37", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 10:29:43", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 10:29:56", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 10:30:00", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 10:30:01", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 1}
+{"toki": "2026-12-20 10:31:46", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 10:32:01", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 10:32:05", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 10:33:13", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 10:34:47", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 10:34:48", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
