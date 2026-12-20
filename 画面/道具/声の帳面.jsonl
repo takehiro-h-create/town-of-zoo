@@ -300,3 +300,6 @@
 {"toki": "2026-12-20 11:54:46", "ok": false, "ura": true, "byou": 4.0, "wake": "BrokenPipeError"}
 {"toki": "2026-12-20 11:54:50", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
 {"toki": "2026-12-20 11:54:51", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 1}
+{"toki": "2026-12-20 11:56:36", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 11:56:51", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 11:56:55", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
