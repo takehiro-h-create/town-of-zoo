@@ -384,3 +384,94 @@
 {"toki": "2026-12-20 12:04:38", "ok": true, "mukae": true, "byou": 1.0, "kata_byou": 1.0, "nise": true}
 {"toki": "2026-12-20 12:04:55", "ok": false, "mukae": true, "byou": 0.0, "wake": "絵の型の残高が無い"}
 {"toki": "2026-12-20 12:05:09", "ok": false, "mukae": true, "byou": 3.0, "wake": "遅い"}
+{"toki": "2026-12-20 12:17:04", "ok": true, "nagasa": 623418, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:17:04", "ok": true, "ura": "/demukae", "byou": 0.01, "kazu": 11}
+{"toki": "2026-12-20 12:17:10", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 12:17:23", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:17:27", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:17:28", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 1}
+{"toki": "2026-12-20 12:19:13", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 12:19:28", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:19:32", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:20:40", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 12:22:13", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 12:22:15", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 12:22:48", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:22:49", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:22:56", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:23:03", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 12:23:03", "ok": true, "ura": "/hanasu_minna", "byou": 0.0, "kazu": 3}
+{"toki": "2026-12-20 12:23:04", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 12:23:18", "ok": true, "ura": "/sekenbanashi", "byou": 0.0, "kazu": 4}
+{"toki": "2026-12-20 12:23:27", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:23:27", "ok": false, "ura": true, "byou": 4.0, "wake": "BrokenPipeError"}
+{"toki": "2026-12-20 12:23:32", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:23:36", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:23:42", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:23:43", "ok": true, "ura": "/hanasu_minna", "byou": 0.0, "kazu": 3}
+{"toki": "2026-12-20 12:23:49", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:23:55", "ok": true, "nagasa": 92886, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:23:59", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:24:02", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:24:30", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:24:34", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:24:36", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:24:37", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:24:40", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 12:24:45", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:24:46", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:24:52", "ok": true, "nagasa": 21888, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:24:53", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:24:54", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:24:55", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:24:56", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:24:58", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:24:59", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:00", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:01", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:02", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:03", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:04", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:05", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:06", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:07", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:08", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:09", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:10", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:12", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:13", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:14", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:15", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:16", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:17", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:18", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:19", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:20", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:21", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:22", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:25:23", "ok": true, "nagasa": 24620, "byou": 0.0, "jisuu": 13, "nise": true}
+{"toki": "2026-12-20 12:26:06", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 12:26:07", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 12:26:13", "ok": true, "ura": "/demukae", "byou": 0.0, "kazu": 11}
+{"toki": "2026-12-20 12:26:20", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:26:21", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:26:29", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:26:30", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 1}
+{"toki": "2026-12-20 12:26:38", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:26:39", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 1}
+{"toki": "2026-12-20 12:26:42", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:26:45", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:26:55", "ok": true, "ura": true, "byou": 4.01, "jisuu": 10}
+{"toki": "2026-12-20 12:26:56", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:27:01", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:27:02", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:27:07", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:27:08", "ok": true, "ura": "/seiri", "byou": 0.0, "kazu": 0}
+{"toki": "2026-12-20 12:27:13", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:27:14", "ok": false, "ura": true, "byou": 0.0, "wake": "URLError"}
+{"toki": "2026-12-20 12:27:14", "ok": false, "ura": "/demukae", "byou": 0.0, "wake": "URLError"}
+{"toki": "2026-12-20 12:27:15", "ok": true, "ura": true, "byou": 4.0, "jisuu": 10}
+{"toki": "2026-12-20 12:27:19", "ok": false, "ura": true, "byou": 0.0, "wake": "URLError"}
+{"toki": "2026-12-20 12:27:23", "ok": true, "mukae": true, "byou": 1.0, "kata_byou": 1.0, "nise": true}
+{"toki": "2026-12-20 12:27:40", "ok": false, "mukae": true, "byou": 0.0, "wake": "絵の型の残高が無い"}
+{"toki": "2026-12-20 12:27:54", "ok": false, "mukae": true, "byou": 3.0, "wake": "遅い"}
